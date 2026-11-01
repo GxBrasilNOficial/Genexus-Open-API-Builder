@@ -3107,6 +3107,22 @@ internal static class ApiPlanBusinessComponentWriter
             }
         }
 
+        // B108: o caminho inverso — tirar o Delete de uma API que o tinha. Os Events ainda trazem
+        // o Delete.After da geração anterior (smoke de 2026-11-01, cenário 9 na Escola).
+        if (plan is not null && !HasService(plan, "Delete"))
+        {
+            var predecessorWithDelete = CreateApiEvents(
+                plan.Services.Any(service => string.Equals(service.Name, "List", StringComparison.OrdinalIgnoreCase)),
+                plan.Services.Any(service => string.Equals(service.Name, "Get", StringComparison.OrdinalIgnoreCase)),
+                plan.Services.Any(service => string.Equals(service.Name, "Create", StringComparison.OrdinalIgnoreCase)),
+                plan.Services.Any(service => string.Equals(service.Name, "Update", StringComparison.OrdinalIgnoreCase)),
+                includeDelete: true);
+            if (string.Equals(current, NormalizeForComparison(predecessorWithDelete), StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
         return false;
     }
 

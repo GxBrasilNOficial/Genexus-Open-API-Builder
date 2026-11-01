@@ -80,6 +80,12 @@ $memoryOff = $wizard.IndexOf('_applyBusinessComponentWhenReady = false;', $confi
 $uncheckDelete = $wizard.IndexOf('UncheckDeleteService();', $confirmed, [StringComparison]::Ordinal)
 Assert-True ($confirmed -ge 0 -and $memoryOff -gt $confirmed -and $uncheckDelete -gt $memoryOff) 'A memória do BC deve ser desligada antes de desmarcar o Delete.'
 
+# 5d. Cenário 9 do smoke: tirar o Delete com o BC mantido. Os Events da geração com Delete são
+# aceitos, e o preflight do rebaixamento antecipa a recusa de Events do writer de BC.
+$bcWriter = Read-Source 'Src\Extension\Diagnostics\ApiPlanBusinessComponentWriter.cs'
+Assert-Contains $bcWriter 'includeDelete: true);' 'Os Events com Delete.After devem ser aceitos quando o plano tira o Delete.'
+Assert-Contains $retraction 'if (businessComponentApplied && !ApiPlanBusinessComponentWriter.HasManagedApiEvents(api, plan))' 'O preflight do rebaixamento deve antecipar a recusa de Events do writer de BC.'
+
 # 6. A Procedure do Delete rebaixada continua no inventário do Remover.
 Assert-Contains $metadata 'ToStringArray(ApiPlanRetractionWriter.MetadataProcedureNames(apiPlan, kbIndex))' 'A metadata deve listar a Procedure do Delete retida.'
 

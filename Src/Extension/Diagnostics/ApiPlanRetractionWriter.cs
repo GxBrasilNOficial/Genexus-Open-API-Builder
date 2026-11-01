@@ -268,6 +268,13 @@ internal static class ApiPlanRetractionWriter
 
         var api = FindOwnedApi(model, kbIndex, plan)
             ?? throw new InvalidOperationException($"Rebaixamento bloqueado: API Object proprio '{plan.ApiName}' nao foi reencontrado com seguranca. Nenhuma alteracao foi feita.");
+        // As Procedures rebaixadas são gravadas antes do writer final. Toda recusa que o writer de
+        // BC faria depois tem de acontecer aqui, senão o Apply grava o esqueleto e para no meio
+        // (escrita parcial vista no smoke de 2026-11-01, cenário 9).
+        if (businessComponentApplied && !ApiPlanBusinessComponentWriter.HasManagedApiEvents(api, plan))
+        {
+            throw new InvalidOperationException($"Rebaixamento bloqueado: API Object proprio '{api.Name}' possui Events divergentes da geracao REST runtime. Nenhuma alteracao foi feita.");
+        }
         var procedures = new List<(string Service, Procedure Procedure)>();
         foreach (var service in ResolveServicesToSkeleton(plan))
         {
