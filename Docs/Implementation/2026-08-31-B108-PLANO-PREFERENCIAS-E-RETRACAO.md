@@ -1,8 +1,9 @@
 # B108 — Plano: preferências só na criação + checkboxes alinhados à KB (com retração)
 
 Data: 2026-08-31 (v1). Revisão: 2026-10-31 (v2).
-Estado: **v2 aprovada em 2026-10-31; implementada offline em 2026-11-01 (seção 7), sem
-validação na IDE.** A v1 (2026-08-31) ficou
+Estado: **fechado em 2026-11-01**, depois do smoke na IDE
+([2026-11-01-B108-SMOKE-IDE.md](2026-11-01-B108-SMOKE-IDE.md)); v2 aprovada em 2026-10-31,
+implementada na mesma sessão do smoke (seções 7 e 7.1). A v1 (2026-08-31) ficou
 estacionada de 2026-09-05 a 2026-10-31 e está preservada no anexo, **superada pela v2**.
 Correlato de backlog: `Docs/Foundation/06-BACKLOG_v0.1.md` (`B108`).
 Checkpoint: `Docs/STATUS_ATUAL_E_PROXIMO_PASSO.md`.

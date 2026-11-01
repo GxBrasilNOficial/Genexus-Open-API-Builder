@@ -14,17 +14,19 @@ O formato segue princípios de changelog legível e versionamento progressivo.
 
 - `B108` — ao reabrir o Wizard sobre uma API existente, as caixas de etapa deixam de vir das
   preferências da KB, que passam a valer só na criação, e espelham o que está na KB: objetos que
-  já existem ficam marcados e travados (removê-los continua sendo papel do `Remover API gerada`),
-  e Completar listagem e Completar REST via Business Component vêm marcados só se o Source do API
-  Object mostrar a etapa aplicada; Source editado à mão deixa a caixa travada. Desmarcar List,
-  BC ou o serviço Delete numa etapa aplicada pede confirmação, com Não como padrão, e o Apply
-  rebaixa a etapa a esqueleto em vez de só pular o writer: Procedures primeiro, API Object por
-  último, sem apagar nenhum objeto. Com o BC, sai também o endpoint Delete; a Procedure do Delete
-  vira esqueleto e continua na metadata, para o Remover ainda a levar. O Apply também passa a
-  recusar, antes de gravar, um API Object sem os parâmetros REST enquanto Get, Create ou Update
-  ainda tiverem o contrato REST e o rebaixamento não tiver sido confirmado. Implementado offline em
-  2026-11-01, **sem validação na IDE**. Plano:
-  `Docs/Implementation/2026-08-31-B108-PLANO-PREFERENCIAS-E-RETRACAO.md`.
+  já existem ficam marcados e travados (removê-los continua sendo papel do `Remover API gerada`);
+  Completar REST via Business Component vem marcado quando as Procedures Get, Create e Update não
+  estão no esqueleto, e Completar listagem quando o API Object está no contrato do List. Desmarcar
+  List, BC ou o serviço Delete numa etapa aplicada pede confirmação, com Não como padrão, e o
+  Apply rebaixa a etapa a esqueleto em vez de só pular o writer: Procedures primeiro, API Object
+  por último, sem apagar nenhum objeto. Com o BC, sai também o endpoint Delete; a Procedure do
+  Delete vira esqueleto e continua na metadata, para o Remover ainda a levar — o que também vale
+  ao desmarcar só o Delete, antes recusado por causa dos Events do API Object. Uma operação
+  interrompida no meio do rebaixamento tem saída pelo próprio Wizard: reaplicar o REST ou
+  completar o rebaixamento. O Apply passa a recusar, antes de gravar, um API Object sem os
+  parâmetros REST enquanto Get, Create ou Update ainda tiverem o contrato REST e o rebaixamento
+  não tiver sido confirmado. Validado na IDE em 2026-11-01. Evidência:
+  `Docs/Implementation/2026-11-01-B108-SMOKE-IDE.md`.
 - `B129` — o pré-push mecânico (`scripts/Invoke-PrePushMechanicalChecks.ps1`) passa a cobrir a
   DLL satélite U13 com três checks: `msbuild.compileSetParity` compara os itens `Compile`
   avaliados dos projetos canônico e satélite, com regras direcionais para `Line.*` e detecção de
@@ -92,6 +94,9 @@ O formato segue princípios de changelog legível e versionamento progressivo.
 
 ### Changed
 
+- Relatório final: o botão «Abrir objeto principal» passa a se chamar «Fechar e abrir objeto
+  principal» e fecha o relatório antes de abrir o objeto, que antes abria por baixo dele e parecia
+  não ter sido aberto. Validado na IDE em 2026-11-01, no smoke do `B108`.
 - Instrumentação temporária do `B109` retirada, com o defeito mitigado: a preferência
   **«Suprimir a atualização da tela durante as gravações»** saiu de Preferências do Wizard →
   Diagnóstico e recuperação — publicada como experimental desde a `0.1.0-alpha.8`, nunca
