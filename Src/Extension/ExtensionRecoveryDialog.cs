@@ -273,7 +273,7 @@ internal sealed class ExtensionRecoveryDialog : Form
         var maxHeight = Math.Max(360, working.Height - 32);
         var preferredWidth = Math.Min(_compact ? CompactWidth : PreferredWidth, maxWidth);
         MinimumSize = _compact
-            ? new Size(Math.Min(480, maxWidth), Math.Min(180, maxHeight))
+            ? new Size(Math.Min(480, maxWidth), Math.Min(240, maxHeight))
             : new Size(Math.Min(MinimumWidth, maxWidth), Math.Min(320, maxHeight));
         MaximumSize = new Size(maxWidth, maxHeight);
 
@@ -284,7 +284,9 @@ internal sealed class ExtensionRecoveryDialog : Form
         var height = _hasDetails
             ? Math.Min(maxHeight, Math.Max(PreferredHeightWithDetails, PreferredSize.Height + MeasureDetailsHeight()))
             : _compact
-                ? Math.Min(maxHeight, Math.Max(180, PreferredSize.Height))
+                // O PreferredSize da janela não soma a faixa dos botões antes do layout; abaixo de
+                // 240 o Sim/Não saía cortado (smoke do B108, 2026-11-01).
+                ? Math.Min(maxHeight, Math.Max(240, PreferredSize.Height + 60))
                 : Math.Min(maxHeight, Math.Max(PreferredHeightWithoutDetails, PreferredSize.Height));
         Size = new Size(preferredWidth, height);
         Location = new Point(
