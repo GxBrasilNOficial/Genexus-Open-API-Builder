@@ -39,6 +39,13 @@ O formato segue princípios de changelog legível e versionamento progressivo.
 
 ### Fixed
 
+- Desmarcar Completar REST via Business Component à mão, mantendo a listagem, numa API gerada
+  antes da `0.1.0-alpha.9` (envelope `ListResponse`) gravava o API Object sem os parâmetros REST
+  enquanto as Procedures Get, Create e Update continuavam REST — trio quebrado, alcançável desde a
+  `0.1.0-alpha.9`. O writer do List decidia pelos reconhecedores do API Object, que só aceitam a
+  geração atual. Agora a decisão é pelas Procedures, e o Apply recusa antes de gravar se as
+  Procedures seguirem REST sem rebaixamento confirmado. Corrigido junto com o `B108`; evidência:
+  `Docs/Implementation/2026-11-01-B108-SMOKE-IDE.md`.
 - `B109` — falha intermitente `Collection was modified` no Apply e no Sync; diagnóstico e mitigação: quando a releitura pós-Save de um objeto
   lançava exceção, o recibo guardava só o tipo e a mensagem da camada externa, e a exceção
   «Persistência ... não foi confirmada» saía sem inner. Uma `TargetInvocationException` chegava

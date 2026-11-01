@@ -366,7 +366,7 @@ Registro da revisão:
 
 Dois documentos anteriores estão **superados** e não devem ser submetidos nem implementados: `Docs/Implementation/2026-09-04-PLANO-API-OBJECT-GRAVACAO-UNICA.md` (plano aprovado em 2026-09-04, escopo enxuto — suas mudanças 1 a 7 estão preservadas na F1) e `Docs/Implementation/2026-09-04-B111-MANUSCRITO-EXPANDIDO-V24.md` (expansão nunca aprovada, com quatro afirmações desmentidas por medição — ver seção 7 da F3). O segundo vivia fora do controle de versão, em `Temp/`, e foi promovido ao repositório em 2026-09-05 para que as referências dos planos de fase tenham alvo rastreável.
 
-`B108` volta para missão estacionada, com plano aprovado e sem trabalho perdido. (Registro de 2026-09-05; **superado em 2026-10-31**: `B108` é a frente ativa, item 192.)
+`B108` volta para missão estacionada, com plano aprovado e sem trabalho perdido. (Registro de 2026-09-05; **superado em 2026-10-31**: `B108` passou a frente ativa, item 192; **fechado em 2026-11-01**, item 195.)
 
 A Etapa 1A do hardening `B082` **fechou em 2026-09-03**. Evidência: `Docs/Implementation/2026-09-03-B082-ETAPA-1A-ACEITE.md`. Plano (1B aceita 2026-09-17 com ressalva de relógio; 2 e 3 fechadas 2026-09-16; **residual B082 fechado**): `Docs/Implementation/2026-09-02-B082-PLANO-HARDENING-E-DESEMPENHO.md` e `Docs/Implementation/2026-09-17-B082-ETAPA-1B-ACEITE.md`. Entrega do alpha.7: `Docs/Implementation/2026-08-31-B082-PLANO-UX-PROGRESSO.md`.
 Notas do corte: `Docs/Releases/0.1.0-alpha.7.md`.
