@@ -149,6 +149,11 @@ porque essas caixas ficam travadas quando o objeto existe.
    próprio Wizard. Com o API Object primeiro, a caixa reabriria desmarcada sobre Procedures
    REST, sem diálogo nem intenção, e o writer recusaria como divergente. Dedução por leitura; o
    cenário 8 da seção 6 a comprova.
+   **Revisto em 2026-11-01**, depois de o espelho do BC passar a ler as Procedures (seção 7.1):
+   parado antes do API Object, a caixa BC reabre **desmarcada**, porque as Procedures já estão em
+   esqueleto, e o API Object ainda é REST. Um Apply comum, sem diálogo, completa a retração: o
+   writer do List decide os parâmetros do API pelas Procedures, não pelo próprio API. A ordem
+   continua a mesma; muda só o caminho de volta, que deixa de exigir repetir a confirmação.
 5. **Preflight** — antes do primeiro `Save`, conferir o trio API/Procedure/SDT: o `parm(...)` de
    cada esqueleto contra a chamada que o `B054` vai gerar e as variáveis do API Object.
    Divergência recusa o Apply sem escrita, como as barreiras vigentes (`ApiPlanWritePreflight`,

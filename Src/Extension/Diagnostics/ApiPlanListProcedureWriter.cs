@@ -52,11 +52,12 @@ internal static class ApiPlanListProcedureWriter
         var procedureVariables = ProcedureVariableSpecs(plan);
         // B108: com o rebaixamento do BC confirmado, o List não preserva os parâmetros REST
         // que o API Object ainda tem — as Procedures de Get/Create/Update já viraram esqueleto.
-        var includeBusinessComponentParameters = !plan.Retraction.BusinessComponent && (apiContext is not null
-            ? apiContext.BusinessComponentParticipated ||
-              (!apiContext.ApiWasCreated && apiContext.ExistingApiHasBusinessComponentParameters)
-            : ApiPlanBusinessComponentWriter.IsB055ApiObject(model, kbIndex, plan, api) ||
-              IsB070ApiObjectWithBusinessComponentParameters(model, kbIndex, plan, api));
+        // Sem o BC nesta execução, quem decide são as Procedures, não as variáveis do API Object:
+        // o reconhecedor do API falhava com gerador anterior, e um Apply interrompido deixa
+        // Procedures em esqueleto sob um API ainda REST (smoke de 2026-11-01).
+        var includeBusinessComponentParameters = !plan.Retraction.BusinessComponent
+            && ((apiContext is not null && apiContext.BusinessComponentParticipated)
+                || ApiPlanRetractionWriter.ReadBusinessComponentProcedureState(kbIndex, plan) == ApiPlanAppliedStage.Applied);
         var apiSource = CreateB070ServiceGroupSource(plan, includeBusinessComponentParameters);
         var apiVariables = CoalesceVariableSpecs(ApiVariableSpecs(plan, includeBusinessComponentParameters));
 

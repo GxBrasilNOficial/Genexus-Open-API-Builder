@@ -52,7 +52,8 @@ Assert-Contains $apiPlan 'apiPlan.Retraction = selection.Retraction;' 'O ApiPlan
 # 3. As travas de rebaixamento acidental continuam no caminho sem intenção.
 Assert-True ([regex]::Matches($apiWriter, 'ThrowIfB054WouldDowngradeRestContract\(').Count -eq 2) 'A trava B054 deve continuar no preflight e no SavePreparedApiObject.'
 Assert-Contains $preflight 'if (generateApiObject && !applyList && !applyBusinessComponent && apiPlan.Retraction.Any)' 'O desvio da trava B054 deve depender da intenção confirmada.'
-Assert-Contains $listWriter 'var includeBusinessComponentParameters = !plan.Retraction.BusinessComponent && (' 'O List só larga os parâmetros REST com o rebaixamento do BC.'
+Assert-Contains $listWriter 'var includeBusinessComponentParameters = !plan.Retraction.BusinessComponent' 'O List só larga os parâmetros REST com o rebaixamento do BC.'
+Assert-Contains $listWriter '|| ApiPlanRetractionWriter.ReadBusinessComponentProcedureState(kbIndex, plan) == ApiPlanAppliedStage.Applied);' 'Sem o BC na execução, o List decide os parâmetros REST pelas Procedures.'
 
 # 4. Rebaixamento é só Save: nenhuma exclusão.
 Assert-True (-not [regex]::IsMatch($retraction, '\.Delete\(\s*\)')) 'O writer de rebaixamento não pode chamar Delete().'
