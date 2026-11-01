@@ -68,7 +68,7 @@ No reencontro, cada caixa de etapa espelha a KB:
 | Caixa | Fonte do espelho no reencontro | Estado possível |
 |---|---|---|
 | SDTs, Procedures, API Object, Metadata | `ApiPlanGenerationStateReader` (existência e posse) | existente → **marcada e travada**, com texto que aponta para `Remover API gerada`; ausente → livre, sem diálogo |
-| Completar REST via BC | Procedures Get, Create e Update próprias (`ReadBusinessComponentProcedureState`, desde 2026-11-01; antes, o Source do API Object por `IsB055ApiObject`) | todas fora do esqueleto → aplicado: marcada e desmarcável com confirmação; todas no esqueleto → desmarcada; mistura → **travada** |
+| Completar REST via BC | Procedures Get, Create e Update próprias (`ReadBusinessComponentProcedureState`, desde 2026-11-01; antes, o Source do API Object por `IsB055ApiObject`) | alguma fora do esqueleto → aplicado: marcada e desmarcável com confirmação (a mistura entra aqui desde 2026-11-01); todas no esqueleto → desmarcada |
 | Completar listagem (List) | Source, por `MatchesB070` | aplicado → marcada e desmarcável com confirmação; esqueleto → desmarcada; divergente → **travada** |
 
 - **Divergente** é o estado incoerente que a extensão não sabe completar nem rebaixar com
@@ -81,6 +81,14 @@ No reencontro, cada caixa de etapa espelha a KB:
   comum, que já regravava essas Procedures confiando na posse. A redação original («nunca
   rebaixa código que a extensão não reconhece») exigiria reconhecer cada versão antiga do
   gerador, que é justamente o que falhou na `apiProduto`.
+- **Mistura no BC deixa de travar (decisão do mantenedor, 2026-11-01, opção (a)).** Um abort
+  cooperativo pode cair entre duas Procedures rebaixadas; travado, o misto ficava sem saída pelo
+  Wizard. Agora conta como aplicado: um Apply comum reaplica o REST, e desmarcar com confirmação
+  completa o rebaixamento. No BC, o estado divergente deixa de existir; no List, continua.
+  Complemento: a trava B054 não dispara com Get, Create e Update em esqueleto, porque um API REST
+  sobre esqueletos já está com o trio quebrado e gravar o B054 restaura a coerência
+  (`ApiPlanApiObjectWriter`, preflight e `SavePreparedApiObject`). É afrouxamento de regra
+  normativa, restrito a esse estado e conferido contra o código.
 - O contrato de configuração (serviços, paths, segurança, paginação, required, filtros,
   hierarquia) continua vindo da API/metadata.
 - Com contrato reconstruído (`B110`), o espelho continua vindo do Source; a confirmação T2

@@ -74,29 +74,18 @@ internal static class ApiPlanRetractionWriter
         }
 
         var source = api.ServiceGroupSource.Source ?? string.Empty;
-        var restComplete = ApiPlanServiceSourceContract.LooksLikeRestCompleteServiceGroupSource(source);
         var listApplied = ApiPlanListProcedureWriter.IsB070ApiObject(model, kbIndex, plan, api);
         // O BC se lê pelas Procedures, não pelas variáveis do API Object: os reconhecedores do
         // API aceitam só as variáveis da geração atual, e uma API de gerador anterior com BC
         // aplicado passava por esqueleto (defeito achado no smoke do B108, 2026-11-01).
+        // O estado misto (parte em esqueleto, parte REST) conta como aplicado: nasce de um Apply
+        // interrompido no meio do rebaixamento ou de edição à mão, e as duas saídas úteis são
+        // reaplicar o REST (Apply comum) ou completar o rebaixamento (desmarcar com confirmação).
+        // Travá-lo deixava a API sem saída pelo Wizard (decisão do mantenedor, 2026-11-01).
         var procedureState = ReadBusinessComponentProcedureState(kbIndex, plan);
-        ApiPlanAppliedStage businessComponent;
-        if (procedureState == ApiPlanAppliedStage.Applied)
-        {
-            businessComponent = ApiPlanAppliedStage.Applied;
-        }
-        else if (procedureState == ApiPlanAppliedStage.Skeleton)
-        {
-            // O List aplicado sem BC também expõe ErrorResponse; por isso ele conta como BC em
-            // esqueleto antes de se olhar a marca REST do Source.
-            businessComponent = listApplied || !restComplete
-                ? ApiPlanAppliedStage.Skeleton
-                : ApiPlanAppliedStage.Divergent;
-        }
-        else
-        {
-            businessComponent = ApiPlanAppliedStage.Divergent;
-        }
+        var businessComponent = procedureState == ApiPlanAppliedStage.Skeleton
+            ? ApiPlanAppliedStage.Skeleton
+            : ApiPlanAppliedStage.Applied;
 
         ApiPlanAppliedStage list;
         if (listApplied)

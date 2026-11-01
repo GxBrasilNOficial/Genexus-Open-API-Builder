@@ -87,6 +87,12 @@ $bcWriter = Read-Source 'Src\Extension\Diagnostics\ApiPlanBusinessComponentWrite
 Assert-Contains $bcWriter 'includeDelete: true);' 'Os Events com Delete.After devem ser aceitos quando o plano tira o Delete.'
 Assert-Contains $retraction 'if (businessComponentApplied && !ApiPlanBusinessComponentWriter.HasManagedApiEvents(api, plan))' 'O preflight do rebaixamento deve antecipar a recusa de Events do writer de BC.'
 
+# 5e. Estado misto conta como aplicado (decisão de 2026-11-01), e a trava B054 não dispara com
+# Get/Create/Update em esqueleto: o API REST sobre esqueleto já está com o trio quebrado.
+Assert-Contains $retraction 'var businessComponent = procedureState == ApiPlanAppliedStage.Skeleton' 'O misto deve contar como BC aplicado.'
+Assert-Contains $apiWriter 'ProceduresAreBusinessComponentSkeleton(kbIndex, apiPlan) ||' 'O preflight B054 deve dispensar a trava com as Procedures em esqueleto.'
+Assert-Contains $apiWriter 'if (!proceduresAreSkeleton)' 'O Save do B054 só aplica a trava com Procedures REST.'
+
 # 6. A Procedure do Delete rebaixada continua no inventário do Remover.
 Assert-Contains $metadata 'ToStringArray(ApiPlanRetractionWriter.MetadataProcedureNames(apiPlan, kbIndex))' 'A metadata deve listar a Procedure do Delete retida.'
 

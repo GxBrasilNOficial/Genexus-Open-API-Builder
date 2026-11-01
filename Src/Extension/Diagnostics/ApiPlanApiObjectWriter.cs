@@ -263,6 +263,7 @@ internal static class ApiPlanApiObjectWriter
             allowIntentionalContractRefresh,
             kbIndex).ExistingApiObject;
         if (existingApiObject is null ||
+            ProceduresAreBusinessComponentSkeleton(kbIndex, apiPlan) ||
             ApiPlanBusinessComponentWriter.IsB055ApiObject(designModel, kbIndex, apiPlan, existingApiObject))
         {
             return;
@@ -297,7 +298,8 @@ internal static class ApiPlanApiObjectWriter
 
         var api = context.Api;
         api.Parent = context.TransactionFolder;
-        var isB055ApiObject = ApiPlanBusinessComponentWriter.IsB055ApiObject(designModel, kbIndex, apiPlan, api);
+        var proceduresAreSkeleton = ProceduresAreBusinessComponentSkeleton(kbIndex, apiPlan);
+        var isB055ApiObject = !proceduresAreSkeleton && ApiPlanBusinessComponentWriter.IsB055ApiObject(designModel, kbIndex, apiPlan, api);
         if (isB055ApiObject)
         {
             if (!ApiPlanBusinessComponentWriter.IsCurrentB055ApiObject(designModel, kbIndex, apiPlan, api))
@@ -307,7 +309,11 @@ internal static class ApiPlanApiObjectWriter
         }
         else
         {
-            ApiPlanServiceSourceContract.ThrowIfB054WouldDowngradeRestContract(api.ServiceGroupSource.Source);
+            if (!proceduresAreSkeleton)
+            {
+                ApiPlanServiceSourceContract.ThrowIfB054WouldDowngradeRestContract(api.ServiceGroupSource.Source);
+            }
+
             api.ServiceGroupSource.Source = ApiPlanBusinessComponentWriter.CreateB054ServiceGroupSource(apiPlan);
         }
 
@@ -385,6 +391,14 @@ internal static class ApiPlanApiObjectWriter
             return PersistenceConfirmation.Unreadable(exception);
         }
     }
+
+    /// <summary>
+    /// B108: com Get, Create e Update em esqueleto, um API Object REST já está com o trio
+    /// quebrado — caso de um Apply interrompido no rebaixamento. Gravar o B054 aí restaura a
+    /// coerência, e a trava de rebaixamento acidental não se aplica.
+    /// </summary>
+    private static bool ProceduresAreBusinessComponentSkeleton(ApiPlanKbObjectNameIndex kbIndex, ApiPlan apiPlan) =>
+        ApiPlanRetractionWriter.ReadBusinessComponentProcedureState(kbIndex, apiPlan) == ApiPlanAppliedStage.Skeleton;
 
     internal static API RequirePersistedApiObject(
         KBModel designModel,
