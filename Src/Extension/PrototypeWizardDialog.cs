@@ -1083,6 +1083,9 @@ internal sealed class PrototypeWizardDialog : Form
                 else
                 {
                     _retractBusinessComponentConfirmed = true;
+                    // Antes de desmarcar o Delete: a troca de serviço refaz o estado das caixas, e
+                    // com a memória ainda ligada o BC voltava marcado (smoke de 2026-11-01).
+                    _applyBusinessComponentWhenReady = false;
                     if (IsDeleteServiceChecked())
                     {
                         // A confirmação acima já cobre o Delete: sem segundo diálogo.

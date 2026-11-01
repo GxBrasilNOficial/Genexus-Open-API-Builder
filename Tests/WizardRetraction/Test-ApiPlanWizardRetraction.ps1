@@ -73,6 +73,13 @@ $guardCall = $package.IndexOf('ApiPlanRetractionWriter.ThrowIfApiWouldLoseBusine
 Assert-True ($guardCall -ge 0 -and $journalStart -gt $guardCall) 'A trava do trio sem intenção deve rodar no preflight, antes do diário.'
 Assert-Contains $retraction 'if (applyBusinessComponent || plan.Retraction.BusinessComponent || !writesApiObject)' 'A trava só pode ser dispensada por BC marcado, rebaixamento confirmado ou API não gravado.'
 
+# 5c. Confirmar o rebaixamento do BC desliga a memória do BC antes de desmarcar o Delete; sem
+# isso, o refresh disparado pela troca de serviço religava o BC (smoke de 2026-11-01).
+$confirmed = $wizard.IndexOf('_retractBusinessComponentConfirmed = true;', [StringComparison]::Ordinal)
+$memoryOff = $wizard.IndexOf('_applyBusinessComponentWhenReady = false;', $confirmed, [StringComparison]::Ordinal)
+$uncheckDelete = $wizard.IndexOf('UncheckDeleteService();', $confirmed, [StringComparison]::Ordinal)
+Assert-True ($confirmed -ge 0 -and $memoryOff -gt $confirmed -and $uncheckDelete -gt $memoryOff) 'A memória do BC deve ser desligada antes de desmarcar o Delete.'
+
 # 6. A Procedure do Delete rebaixada continua no inventário do Remover.
 Assert-Contains $metadata 'ToStringArray(ApiPlanRetractionWriter.MetadataProcedureNames(apiPlan, kbIndex))' 'A metadata deve listar a Procedure do Delete retida.'
 

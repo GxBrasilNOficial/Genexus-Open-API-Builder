@@ -68,12 +68,19 @@ No reencontro, cada caixa de etapa espelha a KB:
 | Caixa | Fonte do espelho no reencontro | Estado possível |
 |---|---|---|
 | SDTs, Procedures, API Object, Metadata | `ApiPlanGenerationStateReader` (existência e posse) | existente → **marcada e travada**, com texto que aponta para `Remover API gerada`; ausente → livre, sem diálogo |
-| Completar REST via BC | Source do API Object, por `IsB055ApiObject` | aplicado → marcada e desmarcável com confirmação; esqueleto `B054` → desmarcada; divergente → **travada** |
+| Completar REST via BC | Procedures Get, Create e Update próprias (`ReadBusinessComponentProcedureState`, desde 2026-11-01; antes, o Source do API Object por `IsB055ApiObject`) | todas fora do esqueleto → aplicado: marcada e desmarcável com confirmação; todas no esqueleto → desmarcada; mistura → **travada** |
 | Completar listagem (List) | Source, por `MatchesB070` | aplicado → marcada e desmarcável com confirmação; esqueleto → desmarcada; divergente → **travada** |
 
-- **Divergente** é o Source que não casa com o esqueleto nem com a geração aplicada (edição à
-  mão). A caixa mostra «divergente da geração; nada será rebaixado», e o Apply segue as recusas
-  atuais. Uma confirmação de desmarcar nunca rebaixa código que a extensão não reconhece.
+- **Divergente** é o estado incoerente que a extensão não sabe completar nem rebaixar com
+  segurança: no BC, mistura de esqueleto e REST entre Get, Create e Update; no List, Procedure
+  fora do esqueleto num API Object que não está no contrato do List. A caixa mostra «divergente
+  da geração; nada será rebaixado», e o Apply segue as recusas atuais.
+- **Decisão 4 ajustada em 2026-11-01**, depois do defeito da seção 7.1: o rebaixamento nunca
+  acontece sem confirmação, e só é travado no estado incoerente. Edição à mão no Source de uma
+  Procedure aplicada **não** é protegida — nem pelo rebaixamento confirmado, nem pelo Apply
+  comum, que já regravava essas Procedures confiando na posse. A redação original («nunca
+  rebaixa código que a extensão não reconhece») exigiria reconhecer cada versão antiga do
+  gerador, que é justamente o que falhou na `apiProduto`.
 - O contrato de configuração (serviços, paths, segurança, paginação, required, filtros,
   hierarquia) continua vindo da API/metadata.
 - Com contrato reconstruído (`B110`), o espelho continua vindo do Source; a confirmação T2
