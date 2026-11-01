@@ -41,10 +41,12 @@ O formato segue princípios de changelog legível e versionamento progressivo.
 
 - Desmarcar Completar REST via Business Component à mão, mantendo a listagem, numa API gerada
   antes da `0.1.0-alpha.9` (envelope `ListResponse`) gravava o API Object sem os parâmetros REST
-  enquanto as Procedures Get, Create e Update continuavam REST — trio quebrado, alcançável desde a
-  `0.1.0-alpha.9`. O writer do List decidia pelos reconhecedores do API Object, que só aceitam a
-  geração atual. Agora a decisão é pelas Procedures, e o Apply recusa antes de gravar se as
-  Procedures seguirem REST sem rebaixamento confirmado. Corrigido junto com o `B108`; evidência:
+  enquanto as Procedures Get, Create e Update continuavam REST — trio quebrado, visível na
+  `0.1.0-alpha.9`, que é o caso medido. O mecanismo existe desde o List do `B070`; se gerações mais
+  antigas, lidas por versões até a `0.1.0-alpha.8`, também o disparavam não foi medido. O writer
+  do List decidia pelos reconhecedores do API Object, que só aceitam a geração atual. Agora a
+  decisão é pelas Procedures, e o Apply recusa antes de gravar se as Procedures seguirem REST sem
+  rebaixamento confirmado. Corrigido junto com o `B108`; evidência:
   `Docs/Implementation/2026-11-01-B108-SMOKE-IDE.md`.
 - `B109` — falha intermitente `Collection was modified` no Apply e no Sync; diagnóstico e mitigação: quando a releitura pós-Save de um objeto
   lançava exceção, o recibo guardava só o tipo e a mensagem da camada externa, e a exceção
@@ -103,7 +105,8 @@ O formato segue princípios de changelog legível e versionamento progressivo.
 
 - Relatório final: o botão «Abrir objeto principal» passa a se chamar «Fechar e abrir objeto
   principal» e fecha o relatório antes de abrir o objeto, que antes abria por baixo dele e parecia
-  não ter sido aberto. Validado na IDE em 2026-11-01, no smoke do `B108`.
+  não ter sido aberto. Validado na IDE em 2026-11-01, no smoke do `B108`; evidência:
+  `Docs/Implementation/2026-11-01-B108-SMOKE-IDE.md`.
 - Instrumentação temporária do `B109` retirada, com o defeito mitigado: a preferência
   **«Suprimir a atualização da tela durante as gravações»** saiu de Preferências do Wizard →
   Diagnóstico e recuperação — publicada como experimental desde a `0.1.0-alpha.8`, nunca
