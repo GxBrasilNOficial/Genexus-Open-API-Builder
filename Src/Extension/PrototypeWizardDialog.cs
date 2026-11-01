@@ -1065,7 +1065,9 @@ internal sealed class PrototypeWizardDialog : Form
                 {
                     _retractBusinessComponentConfirmed = false;
                 }
-                else if (!ConfirmRetraction(_texts.Translate("Desmarcar Completar REST via Business Component rebaixa Get, Create e Update a esqueleto ao concluir, e o API Object perde os parâmetros REST. O endpoint Delete também sai, e a Procedure do Delete vira esqueleto. Os objetos continuam na KB. Continuar?")))
+                else if (!ConfirmRetraction(_appliedStages.DeleteEndpoint
+                    ? _texts.Translate("Desmarcar Completar REST via Business Component rebaixa Get, Create e Update a esqueleto ao concluir, e o API Object perde os parâmetros REST. O endpoint Delete também sai, e a Procedure do Delete vira esqueleto. Os objetos continuam na KB. Continuar?")
+                    : _texts.Translate("Desmarcar Completar REST via Business Component rebaixa Get, Create e Update a esqueleto ao concluir, e o API Object perde os parâmetros REST. Os objetos continuam na KB. Continuar?")))
                 {
                     _suppressDeleteBcCoupling = true;
                     try
@@ -1436,11 +1438,10 @@ internal sealed class PrototypeWizardDialog : Form
         return Math.Max(input.Minimum, Math.Min(input.Maximum, value));
     }
 
-    /// <summary>B108, seção 2.4: Sim / Não, com Não como padrão.</summary>
+    /// <summary>B108, seção 2.4: Sim / Não, com Não como padrão visível.</summary>
     private bool ConfirmRetraction(string message)
     {
-        return MessageBox.Show(this, message, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2)
-            == DialogResult.Yes;
+        return ExtensionRecoveryDialog.Confirm(this, _texts, Text, message);
     }
 
     private void RestoreChecked(CheckBox checkBox)

@@ -164,8 +164,11 @@ internal static class ApiPlanRetractionWriter
         }
     }
 
+    // Esqueleto exige Source de esqueleto **e** Rules vazias: só o Source em esqueleto, com o
+    // parm(...) REST ainda nas Rules, é edição à mão e conta como aplicado (smoke de 2026-11-01).
     private static bool IsBusinessComponentSkeleton(string service, Procedure procedure) =>
-        ApiPlanBusinessComponentWriter.IsProcedureSkeletonSource(BusinessComponentBacklog(service), service, procedure.ProcedurePart.Source);
+        ApiPlanBusinessComponentWriter.IsProcedureSkeletonSource(BusinessComponentBacklog(service), service, procedure.ProcedurePart.Source)
+        && string.IsNullOrWhiteSpace(procedure.Rules.Source);
 
     private static string BusinessComponentBacklog(string service) => service switch
     {

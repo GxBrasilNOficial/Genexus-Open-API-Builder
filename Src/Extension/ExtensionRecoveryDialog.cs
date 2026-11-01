@@ -44,6 +44,10 @@ internal sealed class ExtensionRecoveryDialog : Form
     private readonly Button _primaryButton;
     private readonly Button? _secondaryButton;
     private readonly bool _hasDetails;
+    private readonly bool _compact;
+
+    // B108: tamanho da pergunta curta, sem inventário (diálogos de rebaixamento do Wizard).
+    private const int CompactWidth = 720;
 
     private ExtensionRecoveryDialog(
         ExtensionTexts texts,
@@ -51,11 +55,14 @@ internal sealed class ExtensionRecoveryDialog : Form
         IReadOnlyList<string> details,
         string? question,
         bool warning,
-        IWin32Window? owner)
+        IWin32Window? owner,
+        string? title = null,
+        bool compact = false)
     {
         _owner = owner;
         _hasDetails = details.Count > 0;
-        Text = texts.RecoveryDialogTitle;
+        _compact = compact;
+        Text = title ?? texts.RecoveryDialogTitle;
         StartPosition = FormStartPosition.Manual;
         AutoScaleMode = AutoScaleMode.Font;
         ShowIcon = false;
@@ -147,6 +154,18 @@ internal sealed class ExtensionRecoveryDialog : Form
         string question)
     {
         using var dialog = new ExtensionRecoveryDialog(texts, message, details, question, warning: true, owner);
+        var result = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
+        return result == DialogResult.Yes;
+    }
+
+    /// <summary>
+    /// B108: pergunta curta Sim/Não, sem inventário, com o Não como botão padrão visível — a
+    /// <c>MessageBox</c> do Windows 11 só destaca o padrão quando a janela tem foco (smoke de
+    /// 2026-11-01). Devolve <c>true</c> para Sim.
+    /// </summary>
+    internal static bool Confirm(IWin32Window? owner, ExtensionTexts texts, string title, string message)
+    {
+        using var dialog = new ExtensionRecoveryDialog(texts, message, Array.Empty<string>(), string.Empty, warning: true, owner, title, compact: true);
         var result = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
         return result == DialogResult.Yes;
     }
@@ -252,8 +271,10 @@ internal sealed class ExtensionRecoveryDialog : Form
         var working = GetTargetWorkingArea();
         var maxWidth = Math.Max(640, working.Width - 32);
         var maxHeight = Math.Max(360, working.Height - 32);
-        var preferredWidth = Math.Min(PreferredWidth, maxWidth);
-        MinimumSize = new Size(Math.Min(MinimumWidth, maxWidth), Math.Min(320, maxHeight));
+        var preferredWidth = Math.Min(_compact ? CompactWidth : PreferredWidth, maxWidth);
+        MinimumSize = _compact
+            ? new Size(Math.Min(480, maxWidth), Math.Min(180, maxHeight))
+            : new Size(Math.Min(MinimumWidth, maxWidth), Math.Min(320, maxHeight));
         MaximumSize = new Size(maxWidth, maxHeight);
 
         var innerWidth = Math.Max(320, preferredWidth - (Pad * 4) - SystemIcons.Warning.Width - Pad);
@@ -262,7 +283,9 @@ internal sealed class ExtensionRecoveryDialog : Form
 
         var height = _hasDetails
             ? Math.Min(maxHeight, Math.Max(PreferredHeightWithDetails, PreferredSize.Height + MeasureDetailsHeight()))
-            : Math.Min(maxHeight, Math.Max(PreferredHeightWithoutDetails, PreferredSize.Height));
+            : _compact
+                ? Math.Min(maxHeight, Math.Max(180, PreferredSize.Height))
+                : Math.Min(maxHeight, Math.Max(PreferredHeightWithoutDetails, PreferredSize.Height));
         Size = new Size(preferredWidth, height);
         Location = new Point(
             working.Left + Math.Max(0, (working.Width - Width) / 2),

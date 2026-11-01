@@ -46,7 +46,7 @@ Assert-Contains $seed '_applyListCheck.Checked = _appliedStages.List == ApiPlanA
 # 2. A intenção nasce só da confirmação no Wizard.
 $constructions = [regex]::Matches($wizard + $package + $retraction + $listWriter + $preflight, 'new ApiPlanRetraction\(').Count
 Assert-True ($constructions -eq 1) "Só CreateRetraction do Wizard deve construir ApiPlanRetraction fora do Domain (encontradas: $constructions)."
-Assert-Contains $wizard 'MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2)' 'A confirmação do rebaixamento deve ter Não como padrão.'
+Assert-Contains (Read-Source 'Src\Extension\ExtensionRecoveryDialog.cs') 'AcceptButton = _secondaryButton;' 'A confirmação do rebaixamento deve ter Não como padrão.'
 Assert-Contains $apiPlan 'apiPlan.Retraction = selection.Retraction;' 'O ApiPlan deve receber a intenção da seleção.'
 
 # 3. As travas de rebaixamento acidental continuam no caminho sem intenção.
@@ -92,6 +92,11 @@ Assert-Contains $retraction 'if (businessComponentApplied && !ApiPlanBusinessCom
 Assert-Contains $retraction 'var businessComponent = procedureState == ApiPlanAppliedStage.Skeleton' 'O misto deve contar como BC aplicado.'
 Assert-Contains $apiWriter 'ProceduresAreBusinessComponentSkeleton(kbIndex, apiPlan) ||' 'O preflight B054 deve dispensar a trava com as Procedures em esqueleto.'
 Assert-Contains $apiWriter 'if (!proceduresAreSkeleton)' 'O Save do B054 só aplica a trava com Procedures REST.'
+
+# 5f. Rodada de UX do smoke: esqueleto exige Rules vazias, e o diálogo de rebaixamento mostra o
+# Não como padrão visível (janela própria, não a MessageBox).
+Assert-Contains $retraction '&& string.IsNullOrWhiteSpace(procedure.Rules.Source);' 'Esqueleto do BC deve exigir Rules vazias.'
+Assert-Contains $wizard 'return ExtensionRecoveryDialog.Confirm(this, _texts, Text, message);' 'O rebaixamento deve confirmar pela janela própria com Não padrão.'
 
 # 6. A Procedure do Delete rebaixada continua no inventário do Remover.
 Assert-Contains $metadata 'ToStringArray(ApiPlanRetractionWriter.MetadataProcedureNames(apiPlan, kbIndex))' 'A metadata deve listar a Procedure do Delete retida.'
