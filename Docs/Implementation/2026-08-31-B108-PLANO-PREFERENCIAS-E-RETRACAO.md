@@ -249,6 +249,28 @@ Limitações conhecidas, a confirmar ou medir no smoke:
   volta à metadata no próximo Apply ou Sync, mas não é rebaixada: o rebaixamento só acontece com
   a intenção confirmada nesta execução.
 
+### 7.1 Defeito achado no preparo do smoke (2026-11-01) e correção
+
+Ao reaplicar o Wizard na `Produto` (`wsEducacaoSpTeste`), sem desmarcar nada, com a DLL do
+commit `9654beb`, o espelho abriu o BC **desmarcado** numa API com BC aplicado. O writer do List
+gravou o API Object sem os parâmetros REST, enquanto `procProduto_API_Get` continuava com
+`parm(in:&ProdutoId, out:&GetResponse, out:&ErrorResponse, out:&RestStatusCode);` — trio quebrado,
+lido pelo MCP depois do Apply. Nada foi apagado.
+
+Causa: o espelho reconhecia o BC pelas variáveis do API Object
+(`IsB070ApiObjectWithBusinessComponentParameters` aceita só as da geração atual), e a
+`apiProduto` vinha do envelope antigo `ListResponse`. A `apiEscola`, no mesmo formato, escapou
+porque o Delete marcado religa o BC. O writer do List decide os parâmetros pelo mesmo
+reconhecedor; a falha existia antes do `B108`, mas só aparecia com o BC desmarcado à mão.
+
+Correção: (1) o espelho lê o BC pelas Procedures Get, Create e Update próprias
+(`ReadBusinessComponentProcedureState`: todas fora do esqueleto = aplicado; todas no esqueleto =
+esqueleto; mistura = divergente); (2) trava no preflight agregado,
+`ThrowIfApiWouldLoseBusinessComponentParameters`: com o API Object a gravar, sem BC marcado e sem
+rebaixamento confirmado, o Apply é recusado antes do primeiro `Save` se alguma dessas Procedures
+ainda tiver Source REST. A `apiProduto` ficou quebrada de propósito, para testar a correção:
+reabrir o Wizard tem de mostrar o BC marcado, e o Apply tem de restaurar o trio.
+
 ---
 
 ## Anexo — Histórico: v1 de 2026-08-31 (superada pela v2)

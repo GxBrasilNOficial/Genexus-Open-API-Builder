@@ -20,7 +20,9 @@ O formato segue princípios de changelog legível e versionamento progressivo.
   BC ou o serviço Delete numa etapa aplicada pede confirmação, com Não como padrão, e o Apply
   rebaixa a etapa a esqueleto em vez de só pular o writer: Procedures primeiro, API Object por
   último, sem apagar nenhum objeto. Com o BC, sai também o endpoint Delete; a Procedure do Delete
-  vira esqueleto e continua na metadata, para o Remover ainda a levar. Implementado offline em
+  vira esqueleto e continua na metadata, para o Remover ainda a levar. O Apply também passa a
+  recusar, antes de gravar, um API Object sem os parâmetros REST enquanto Get, Create ou Update
+  ainda tiverem o contrato REST e o rebaixamento não tiver sido confirmado. Implementado offline em
   2026-11-01, **sem validação na IDE**. Plano:
   `Docs/Implementation/2026-08-31-B108-PLANO-PREFERENCIAS-E-RETRACAO.md`.
 - `B129` — o pré-push mecânico (`scripts/Invoke-PrePushMechanicalChecks.ps1`) passa a cobrir a

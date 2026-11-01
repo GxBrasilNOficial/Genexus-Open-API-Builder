@@ -66,6 +66,13 @@ $preflightCall = $package.IndexOf('retractionPreparation = ApiPlanRetractionWrit
 $journalStart = $package.IndexOf('var journalStart = ApiPlanOperationJournalSession.Start(', $preflightCall, [StringComparison]::Ordinal)
 Assert-True ($preflightCall -ge 0 -and $journalStart -gt $preflightCall) 'O preflight do rebaixamento deve rodar antes do diário e do primeiro Save.'
 
+# 5b. Trava do trio sem intenção (smoke de 2026-11-01): o espelho do BC lê as Procedures, e o
+# Apply recusa gravar o API sem parâmetros REST com Get/Create/Update ainda REST.
+Assert-Contains $retraction 'var procedureState = ReadBusinessComponentProcedureState(kbIndex, plan);' 'O espelho do BC deve ler as Procedures, não só as variáveis do API Object.'
+$guardCall = $package.IndexOf('ApiPlanRetractionWriter.ThrowIfApiWouldLoseBusinessComponentParameters(', [StringComparison]::Ordinal)
+Assert-True ($guardCall -ge 0 -and $journalStart -gt $guardCall) 'A trava do trio sem intenção deve rodar no preflight, antes do diário.'
+Assert-Contains $retraction 'if (applyBusinessComponent || plan.Retraction.BusinessComponent || !writesApiObject)' 'A trava só pode ser dispensada por BC marcado, rebaixamento confirmado ou API não gravado.'
+
 # 6. A Procedure do Delete rebaixada continua no inventário do Remover.
 Assert-Contains $metadata 'ToStringArray(ApiPlanRetractionWriter.MetadataProcedureNames(apiPlan, kbIndex))' 'A metadata deve listar a Procedure do Delete retida.'
 

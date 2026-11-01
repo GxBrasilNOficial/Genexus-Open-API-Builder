@@ -2194,6 +2194,11 @@ public sealed class Package : AbstractPackageUI
                     selection.ApplyBusinessComponent,
                     kbIndexForApply,
                     businessComponentEnablementPending: selection.BusinessComponentSelection.EnabledDuringWizard);
+                ApiPlanRetractionWriter.ThrowIfApiWouldLoseBusinessComponentParameters(
+                    apiPlan,
+                    kbIndexForApply,
+                    selection.ApplyBusinessComponent,
+                    selection.GenerateApiObject);
                 if (apiPlan.Retraction.Any)
                 {
                     // B108: posse e trio API/Procedure conferidos antes do primeiro Save.

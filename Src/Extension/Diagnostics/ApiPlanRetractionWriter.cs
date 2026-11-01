@@ -76,15 +76,27 @@ internal static class ApiPlanRetractionWriter
         var source = api.ServiceGroupSource.Source ?? string.Empty;
         var restComplete = ApiPlanServiceSourceContract.LooksLikeRestCompleteServiceGroupSource(source);
         var listApplied = ApiPlanListProcedureWriter.IsB070ApiObject(model, kbIndex, plan, api);
-        var businessComponentApplied = ApiPlanBusinessComponentWriter.IsB055ApiObject(model, kbIndex, plan, api)
-            || ApiPlanListProcedureWriter.IsB070ApiObjectWithBusinessComponentParameters(model, kbIndex, plan, api);
-        // O List aplicado sem BC também expõe ErrorResponse; por isso ele conta como BC em
-        // esqueleto antes de se olhar a marca REST do Source.
-        var businessComponent = businessComponentApplied
-            ? ApiPlanAppliedStage.Applied
-            : listApplied || !restComplete
+        // O BC se lê pelas Procedures, não pelas variáveis do API Object: os reconhecedores do
+        // API aceitam só as variáveis da geração atual, e uma API de gerador anterior com BC
+        // aplicado passava por esqueleto (defeito achado no smoke do B108, 2026-11-01).
+        var procedureState = ReadBusinessComponentProcedureState(kbIndex, plan);
+        ApiPlanAppliedStage businessComponent;
+        if (procedureState == ApiPlanAppliedStage.Applied)
+        {
+            businessComponent = ApiPlanAppliedStage.Applied;
+        }
+        else if (procedureState == ApiPlanAppliedStage.Skeleton)
+        {
+            // O List aplicado sem BC também expõe ErrorResponse; por isso ele conta como BC em
+            // esqueleto antes de se olhar a marca REST do Source.
+            businessComponent = listApplied || !restComplete
                 ? ApiPlanAppliedStage.Skeleton
                 : ApiPlanAppliedStage.Divergent;
+        }
+        else
+        {
+            businessComponent = ApiPlanAppliedStage.Divergent;
+        }
 
         ApiPlanAppliedStage list;
         if (listApplied)
@@ -104,6 +116,74 @@ internal static class ApiPlanRetractionWriter
             && Regex.IsMatch(source, @"\bDelete\s*\(", RegexOptions.IgnoreCase);
         return new ApiPlanAppliedStages(businessComponent, list, deleteEndpoint);
     }
+
+    /// <summary>
+    /// Get, Create e Update próprias: todas fora do esqueleto = BC aplicado; todas no esqueleto
+    /// (ou ausentes) = esqueleto; mistura = divergente.
+    /// </summary>
+    internal static ApiPlanAppliedStage ReadBusinessComponentProcedureState(ApiPlanKbObjectNameIndex kbIndex, ApiPlan plan)
+    {
+        var applied = 0;
+        var skeleton = 0;
+        foreach (var service in BusinessComponentServices)
+        {
+            var procedure = FindOwnedProcedure(kbIndex, plan, service);
+            if (procedure is null || IsBusinessComponentSkeleton(service, procedure))
+            {
+                skeleton++;
+            }
+            else
+            {
+                applied++;
+            }
+        }
+
+        return applied == BusinessComponentServices.Length
+            ? ApiPlanAppliedStage.Applied
+            : skeleton == BusinessComponentServices.Length
+                ? ApiPlanAppliedStage.Skeleton
+                : ApiPlanAppliedStage.Divergent;
+    }
+
+    /// <summary>
+    /// Trava do trio sem intenção (smoke do B108, 2026-11-01): um Apply que grava o API Object
+    /// sem os parâmetros REST não pode deixar Get, Create ou Update com Source REST, cujo
+    /// <c>parm(...)</c> deixaria de casar com a chamada. Só o rebaixamento confirmado leva essas
+    /// Procedures ao esqueleto; sem ele, o Apply é recusado antes do primeiro Save.
+    /// </summary>
+    public static void ThrowIfApiWouldLoseBusinessComponentParameters(
+        ApiPlan plan,
+        ApiPlanKbObjectNameIndex kbIndex,
+        bool applyBusinessComponent,
+        bool writesApiObject)
+    {
+        if (plan is null) throw new ArgumentNullException(nameof(plan));
+        if (kbIndex is null) throw new ArgumentNullException(nameof(kbIndex));
+        if (applyBusinessComponent || plan.Retraction.BusinessComponent || !writesApiObject)
+        {
+            return;
+        }
+
+        var restProcedures = BusinessComponentServices
+            .Select(service => FindOwnedProcedure(kbIndex, plan, service) is { } procedure && !IsBusinessComponentSkeleton(service, procedure) ? procedure.Name : null)
+            .Where(name => name is not null)
+            .ToArray();
+        if (restProcedures.Length > 0)
+        {
+            throw new InvalidOperationException(
+                $"Apply bloqueado: o API Object seria gravado sem os parametros REST, mas as Procedures '{string.Join("', '", restProcedures)}' continuam com o contrato REST. Marque Completar REST via Business Component, ou desmarque essa etapa confirmando o rebaixamento. Nenhuma alteracao foi feita.");
+        }
+    }
+
+    private static bool IsBusinessComponentSkeleton(string service, Procedure procedure) =>
+        ApiPlanBusinessComponentWriter.IsProcedureSkeletonSource(BusinessComponentBacklog(service), service, procedure.ProcedurePart.Source);
+
+    private static string BusinessComponentBacklog(string service) => service switch
+    {
+        "Get" => "B051",
+        "Create" => "B052",
+        _ => "B053",
+    };
 
     /// <summary>
     /// B108, decisão 2: a Procedure do Delete continua na metadata enquanto existir com posse
