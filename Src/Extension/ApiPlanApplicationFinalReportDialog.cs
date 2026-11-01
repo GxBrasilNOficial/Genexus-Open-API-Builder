@@ -254,6 +254,9 @@ internal sealed class ApiPlanApplicationFinalReportDialog : Form
                 return;
             }
 
+            // O relatório fecha antes de abrir: aberto por baixo dele, o objeto parecia não ter
+            // sido aberto (smoke do B108, 2026-11-01; ressalva já registrada no B131).
+            Close();
             UIServices.DocumentManager.OpenDocument(kbObject, new OpenDocumentOptions { ActivateWindow = true });
         }
         catch (Exception ex)

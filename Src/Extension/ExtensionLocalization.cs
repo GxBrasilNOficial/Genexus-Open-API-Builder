@@ -230,9 +230,9 @@ internal sealed class ExtensionTexts
 
     public string OpenMainObject => Language switch
     {
-        ExtensionLanguage.PortugueseBrazil => "Abrir objeto principal",
-        ExtensionLanguage.Spanish => "Abrir el objeto principal",
-        _ => "Open main object",
+        ExtensionLanguage.PortugueseBrazil => "Fechar e abrir objeto principal",
+        ExtensionLanguage.Spanish => "Cerrar y abrir el objeto principal",
+        _ => "Close and open main object",
     };
 
     public string Yes => Language switch
