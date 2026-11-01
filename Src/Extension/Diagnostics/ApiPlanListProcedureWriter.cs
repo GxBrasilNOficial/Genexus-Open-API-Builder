@@ -129,17 +129,6 @@ internal static class ApiPlanListProcedureWriter
                 ApiPlanBusinessComponentWriter.HasManagedApiEvents(api, plan));
     }
 
-    internal static bool IsB070ApiObjectWithBusinessComponentParameters(KBModel model, ApiPlanKbObjectNameIndex kbIndex, ApiPlan plan, API api)
-    {
-        if (api is null)
-        {
-            return false;
-        }
-
-        return IsB070ServiceGroupSource(plan, api.ServiceGroupSource.Source, includeBusinessComponentParameters: true) &&
-            HasExpectedVariables(model, kbIndex, api, CoalesceVariableSpecs(ApiVariableSpecs(plan, includeBusinessComponentParameters: true)));
-    }
-
     private static bool IsB070ServiceGroupSource(ApiPlan plan, string source, bool includeBusinessComponentParameters)
     {
         return string.Equals(

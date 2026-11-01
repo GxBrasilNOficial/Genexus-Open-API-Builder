@@ -131,9 +131,6 @@ internal static class ApiPlanApiObjectWriter
                 $"Preparacao de API Object bloqueada: o API Object '{apiPlan.ApiName}' nao recebeu GUID estavel do SDK. Nenhuma alteracao foi feita.");
         }
 
-        var existingApiHasBusinessComponentParameters = !apiWasCreated &&
-            (ApiPlanBusinessComponentWriter.IsB055ApiObject(designModel, kbIndex, apiPlan, api) ||
-             ApiPlanListProcedureWriter.IsB070ApiObjectWithBusinessComponentParameters(designModel, kbIndex, apiPlan, api));
         apiPlan.PlannedApiGuid = api.Guid;
         return new ApiPlanTransientApiContext(
             api,
@@ -141,7 +138,6 @@ internal static class ApiPlanApiObjectWriter
             persistApiObject,
             businessComponentParticipated,
             apiWasCreated,
-            existingApiHasBusinessComponentParameters,
             finalWriter,
             apiPlan,
             selection);

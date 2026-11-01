@@ -20,7 +20,6 @@ internal sealed class ApiPlanTransientApiContext
         bool persistApiObject,
         bool businessComponentParticipated,
         bool apiWasCreated,
-        bool existingApiHasBusinessComponentParameters,
         string finalWriter,
         ApiPlan apiPlan,
         ApiPlanTransientApiSelection? selection = null)
@@ -35,7 +34,6 @@ internal sealed class ApiPlanTransientApiContext
         PersistApiObject = persistApiObject;
         BusinessComponentParticipated = businessComponentParticipated;
         ApiWasCreated = apiWasCreated;
-        ExistingApiHasBusinessComponentParameters = existingApiHasBusinessComponentParameters;
         TransactionGuid = apiPlan?.TransactionGuid ?? throw new ArgumentNullException(nameof(apiPlan));
         ApplicationId = apiPlan.ApplicationId;
         OperationId = apiPlan.OperationId;
@@ -60,8 +58,6 @@ internal sealed class ApiPlanTransientApiContext
     public bool BusinessComponentParticipated { get; }
 
     public bool ApiWasCreated { get; }
-
-    public bool ExistingApiHasBusinessComponentParameters { get; }
 
     public string FinalWriter { get; }
 
