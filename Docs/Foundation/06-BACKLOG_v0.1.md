@@ -293,6 +293,32 @@ Limitação assumida e documentada: campo obrigatório cujo valor legítimo seja
 | B134 | Avaliar se as etapas de SDTs e Procedures devem permanecer em abas separadas ou ser agrupadas no Wizard | A avaliar — estudo de UX levantado em 2026-09-27; ao desmarcar SDTs, Procedures também é desmarcada. Considerar clareza da dependência, necessidade de controles distintos e espaço disponível na tela; ver a nota operacional abaixo |
 | B135 | Corrigir ou esclarecer a contagem exibida como “SDTs” quando inclui o Folder da Transaction | A avaliar — na validação IDE da B110, `Teste` mostrou 21 planejados sob “SDTs”, enquanto o Output registrou 20 SDTs; a leitura estática atribuiu a diferença ao Folder. Confirmar a composição do contador e ajustar o rótulo ou a contagem, sem alterar a barreira de escrita; evidência em `Docs/Implementation/2026-09-27-B110-VALIDACAO-IDE.md`, “Observações e limites” |
 | B136 | Relatório final de falha inesperada do `Sincronizar` e do `Remover API gerada` sai com `DuraçãoMs=0`: o `catch` externo dos dois comandos passa `TimeSpan.Zero` ao relatório | Baixa — registrado em 2026-10-24, por decisão do mantenedor no fechamento do `B131` (decisão D4 do plano do `B131`); só a duração exibida no relatório de falha, sem efeito na KB nem no resultado; ver a nota operacional abaixo |
+| B137 | Com o contrato reconstruído bloqueado pela hierarquia (`B110`), uma API que já tinha Delete faz o «Próximo» do Wizard recusar com a mensagem do Delete, que esconde a causa real e impede chegar ao Resumo | Baixa — registrado em 2026-11-01, durante o smoke do `B108`; só apresentação, nenhuma escrita acontece; reprodução preservada na `apiTeste` da `wsEducacaoSpTeste` — **não remover nem regerar essa API** até esta frente decidir; ver a nota operacional abaixo |
+
+### Nota operacional — B137, registrada em 2026-11-01
+
+**Observado.** Em 2026-11-01, no preparo do smoke do `B108` (DLL do commit `9654beb`), o Wizard
+aberto sobre a `Teste` (`wsEducacaoSpTeste`, quatro níveis, API com List, BC e Delete) mostrou a
+aba «Contrato reconstruído» com o aviso «Contrato reconstruído bloqueado: a Transaction tem
+subníveis e a metadata recuperada não contém levels». Com o contrato não saudável, o Wizard
+desmarcou e desabilitou todas as etapas, inclusive Completar REST via Business Component. O
+serviço Delete, que vem marcado do contrato da API existente, ficou sem a etapa de que depende, e
+o «Próximo» rumo ao Resumo recusou com «O serviço Delete exige Completar REST via Business
+Component no mesmo Apply...». Cancelado em seguida, sem escrita na KB (Output `B034`).
+
+**Por que a mensagem engana.** O usuário vê a recusa do Delete e é levado a marcar a etapa BC,
+que está bloqueada; a causa — o bloqueio do `B110` — só aparece no rodapé da aba de contrato e
+nas abas de geração. A leitura do código indica que o comportamento é anterior ao `B108`: a
+verificação `IsDeleteAllowed` roda ao montar a seleção, depois de o estado não saudável ter
+desmarcado o BC.
+
+**Reprodução preservada.** A `apiTeste_Metadata` tem 2346 bytes (contra 174 665 da
+`apiEscola_Metadata`), coerente com a metadata reconstruída pela recuperação de metadata órfã,
+sem `levels`; é a mesma metadata que bloqueou o Sync na validação do `B131` (nota do `B136`). A
+`apiTeste` fica como está para a frente deste item encontrar a situação igual.
+
+**Sem decisão tomada** sobre a correção: dar precedência à mensagem do `B110` ao montar a
+seleção, ou não exigir a coerência Delete/BC quando nenhuma escrita será pedida.
 
 ### Nota operacional — B136, registrada em 2026-10-24
 
