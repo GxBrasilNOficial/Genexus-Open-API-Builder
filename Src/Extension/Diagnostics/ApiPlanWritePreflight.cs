@@ -72,7 +72,17 @@ internal static class ApiPlanWritePreflight
             transaction.Name);
 
         var requiresConsumersOrApi = generateApiObject || generateMetadata || applyList || applyBusinessComponent;
-        if (generateApiObject && !applyList && !applyBusinessComponent)
+        if (generateApiObject && !applyList && !applyBusinessComponent && apiPlan.Retraction.Any)
+        {
+            // B108: o rebaixamento confirmado grava o B054 por caminho próprio; a trava de
+            // rebaixamento acidental não se aplica. A posse continua exigida.
+            ApiPlanApiObjectWriter.PreflightExistingApiObjectStrict(
+                designModel,
+                apiPlan,
+                allowIntentionalContractRefresh: true,
+                kbIndex: kbIndex);
+        }
+        else if (generateApiObject && !applyList && !applyBusinessComponent)
         {
             // O caminho API-only salva pelo contrato B054. Validar aqui o
             // reencontro e a compatibilidade do Source evita que SDTs ou

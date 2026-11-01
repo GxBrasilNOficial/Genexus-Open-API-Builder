@@ -37,6 +37,9 @@ $expectedCalls = @(
     @{ File = 'Diagnostics\ApiPlanBusinessComponentWriter.cs'; Invocation = 'api.Save'; FaultPoint = 'ApiSave'; Route = 'Executor' },
     @{ File = 'Diagnostics\ApiPlanListProcedureWriter.cs'; Invocation = 'procedure.Save'; FaultPoint = 'ProcedureSave'; Route = 'Executor' },
     @{ File = 'Diagnostics\ApiPlanListProcedureWriter.cs'; Invocation = 'api.Save'; FaultPoint = 'ApiSave'; Route = 'Executor' },
+    # B108: rebaixamento consciente — só Save, pelo executor único.
+    @{ File = 'Diagnostics\ApiPlanRetractionWriter.cs'; Invocation = 'procedure.Save'; FaultPoint = 'ProcedureSave'; Route = 'Executor' },
+    @{ File = 'Diagnostics\ApiPlanRetractionWriter.cs'; Invocation = 'api.Save'; FaultPoint = 'ApiSave'; Route = 'Executor' },
     @{ File = 'Diagnostics\ApiPlanMetadataFileWriter.cs'; Invocation = 'file.Save'; FaultPoint = 'MetadataSave'; Route = 'Persist' },
     @{ File = 'Diagnostics\ApiPlanOrphanMetadataRecovery.cs'; Invocation = 'file.Save'; FaultPoint = 'B115MetadataSave'; Route = 'Persist' },
     @{ File = 'Diagnostics\ApiPlanGeneratedApiRemover.cs'; Invocation = 'procedure.Delete'; FaultPoint = 'ProcedureDelete'; Route = 'Persist' },

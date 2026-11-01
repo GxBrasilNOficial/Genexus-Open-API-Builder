@@ -150,6 +150,7 @@ internal static class ApiPlanBuilder
         // Reencontro gerenciado carrega a identidade persistida antes do primeiro Save.
         // O nome continua sendo apenas diagnóstico; a associação operacional usa este GUID.
         apiPlan.PlannedApiGuid = existingApiContract?.ApiGuid;
+        apiPlan.Retraction = selection.Retraction;
         return apiPlan;
     }
 
@@ -525,6 +526,8 @@ internal sealed class ApiPlan
     public Guid OperationId { get; }
 
     internal Guid? PlannedApiGuid { get; set; }
+
+    internal ApiPlanRetraction Retraction { get; set; } = ApiPlanRetraction.None;
 
     public string ModuleTarget { get; }
 
@@ -1159,6 +1162,34 @@ internal sealed class ApiPlanService
 
         return own;
     }
+}
+
+/// <summary>
+/// B108: intenção explícita de rebaixar etapas que a KB já tinha aplicadas. Só a
+/// confirmação do usuário no Wizard a define; sem ela, as travas de rebaixamento
+/// acidental (B054, B070, B055) continuam valendo como antes.
+/// </summary>
+internal sealed class ApiPlanRetraction
+{
+    public static readonly ApiPlanRetraction None = new(false, false, false);
+
+    public ApiPlanRetraction(bool businessComponent, bool list, bool delete)
+    {
+        BusinessComponent = businessComponent;
+        List = list;
+        DeleteEndpoint = delete || businessComponent;
+    }
+
+    /// <summary>Get, Create e Update voltam a esqueleto e o API Object perde os parâmetros REST.</summary>
+    public bool BusinessComponent { get; }
+
+    /// <summary>A Procedure do List volta a esqueleto e o endpoint perde filtros e paginação.</summary>
+    public bool List { get; }
+
+    /// <summary>O endpoint Delete some e a Procedure do Delete volta a esqueleto, sem sair da metadata.</summary>
+    public bool DeleteEndpoint { get; }
+
+    public bool Any => BusinessComponent || List || DeleteEndpoint;
 }
 
 internal sealed class ApiPlanNames

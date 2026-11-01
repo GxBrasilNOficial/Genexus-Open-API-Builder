@@ -437,7 +437,8 @@ internal static class ApiPlanMetadataFileWriter
             {
                 ["transactionFolder"] = CreateTransactionFolderToken(apiPlan, previousMetadata, kbIndex),
                 ["apiObject"] = new JObject { ["name"] = apiPlan.ApiName, ["guid"] = apiObject.Guid.ToString() },
-                ["procedures"] = ToStringArray(apiPlan.ProcedureNames),
+                // B108: a Procedure do Delete rebaixada continua no inventário do Remover.
+                ["procedures"] = ToStringArray(ApiPlanRetractionWriter.MetadataProcedureNames(apiPlan, kbIndex)),
                 ["sdts"] = new JObject
                 {
                     ["createRequest"] = apiPlan.CreateRequestSdtName,

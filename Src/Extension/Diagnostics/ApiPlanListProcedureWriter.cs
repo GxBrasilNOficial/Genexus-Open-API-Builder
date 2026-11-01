@@ -50,11 +50,13 @@ internal static class ApiPlanListProcedureWriter
         var source = CreateListSource(plan);
         var rules = CreateListRules(plan);
         var procedureVariables = ProcedureVariableSpecs(plan);
-        var includeBusinessComponentParameters = apiContext is not null
+        // B108: com o rebaixamento do BC confirmado, o List não preserva os parâmetros REST
+        // que o API Object ainda tem — as Procedures de Get/Create/Update já viraram esqueleto.
+        var includeBusinessComponentParameters = !plan.Retraction.BusinessComponent && (apiContext is not null
             ? apiContext.BusinessComponentParticipated ||
               (!apiContext.ApiWasCreated && apiContext.ExistingApiHasBusinessComponentParameters)
             : ApiPlanBusinessComponentWriter.IsB055ApiObject(model, kbIndex, plan, api) ||
-              IsB070ApiObjectWithBusinessComponentParameters(model, kbIndex, plan, api);
+              IsB070ApiObjectWithBusinessComponentParameters(model, kbIndex, plan, api));
         var apiSource = CreateB070ServiceGroupSource(plan, includeBusinessComponentParameters);
         var apiVariables = CoalesceVariableSpecs(ApiVariableSpecs(plan, includeBusinessComponentParameters));
 

@@ -1,7 +1,8 @@
 # B108 — Plano: preferências só na criação + checkboxes alinhados à KB (com retração)
 
 Data: 2026-08-31 (v1). Revisão: 2026-10-31 (v2).
-Estado: **v2 aprovada em 2026-10-31; implementação não iniciada.** A v1 (2026-08-31) ficou
+Estado: **v2 aprovada em 2026-10-31; implementada offline em 2026-11-01 (seção 7), sem
+validação na IDE.** A v1 (2026-08-31) ficou
 estacionada de 2026-09-05 a 2026-10-31 e está preservada no anexo, **superada pela v2**.
 Correlato de backlog: `Docs/Foundation/06-BACKLOG_v0.1.md` (`B108`).
 Checkpoint: `Docs/STATUS_ATUAL_E_PROXIMO_PASSO.md`.
@@ -214,6 +215,39 @@ na IDE U13; o `B108` não usa API nova do SDK.
 Pronto quando os nove cenários passarem, o documento de evidência de campo estiver em
 `Docs/Implementation/` (régua `B124`) e backlog, checkpoint e `CHANGELOG.md` estiverem
 alinhados, com varredura das frases que digam que desmarcar BC só «pula a etapa».
+
+---
+
+## 7. Implementação offline (2026-11-01)
+
+Implementada sem validação na IDE. Onde cada parte da seção 3 ficou:
+
+| Passo | Onde | Observação |
+|---|---|---|
+| 1. Seed | `PrototypeWizardDialog.ApplyWizardPreferences` | preferências de geração sob `!HasExistingApi`; no reencontro, as quatro caixas de objeto começam marcadas e List/BC vêm do espelho |
+| 2. Espelho | `ApiPlanRetractionWriter.ReadAppliedStages`, lido uma vez na abertura (`ReadAppliedStagesAtOpen`) | estados `Absent`, `Skeleton`, `Applied`, `Divergent`; o objeto existente (`Reencontrar e validar`) fica marcado e travado em `ApplyGenerationControlState`; List/BC divergentes ficam travados |
+| 3. Intenção | `ApiPlanRetraction` (Domain), em `PrototypeWizardFlowSelection.Retraction` e `ApiPlan.Retraction` | só `CreateRetraction` do Wizard a constrói, a partir dos «Sim» dos três diálogos (BC, List, Delete), todos com Não como padrão |
+| 4. Ordem | `Package.cs`, Apply do Wizard: `TryRetractProcedures` antes do estágio do API Object; `TryRetractApiObject` no lugar do B054 quando nenhum consumidor grava o API | o List com BC rebaixado larga os parâmetros REST (`!plan.Retraction.BusinessComponent`); o B054 do rebaixamento limpa variáveis e Events do API Object |
+| 5. Preflight | `ApiPlanRetractionWriter.Preflight`, dentro do preflight agregado, antes do diário | posse do API e das Procedures; `ValidateTrio` exige que cada serviço rebaixado seja chamado sem argumentos pelo Source final; `ValidateForF1` só desvia a trava B054 com `Retraction.Any` |
+| 6. Relatório | `report.AddUpdated` com etapa `Rebaixamento` e uma linha em «Informações» por objeto rebaixado | |
+| 7. Testes | gate novo `tests.wizardRetraction`; inventário F2 (`tests.persistenceSeamCoverage`) com os dois `Save` novos, pelo executor único | |
+
+Também entrou a decisão 2 fora do Wizard: `ApiPlanMetadataFileWriter` grava em
+`objects.procedures` a `proc<Nome>_API_Delete` própria que ainda existe sem o serviço Delete
+(`ApiPlanRetractionWriter.MetadataProcedureNames`). Vale também para o Sync, que regrava a
+metadata.
+
+Limitações conhecidas, a confirmar ou medir no smoke:
+
+- **Custo de abertura.** No reencontro, o Wizard monta o índice da KB uma vez a mais, para ler o
+  espelho. Em KB grande isso é uma varredura completa a mais; o cenário 2 mede.
+- **Apply sempre completo no reencontro.** Com as caixas de objeto travadas, não dá mais para
+  aplicar só uma etapa de objeto numa API existente. Uma API com Source REST divergente fica com
+  o BC travado e o Apply cai na trava B054, como antes — só que agora sem a saída de desmarcar o
+  API Object.
+- **Delete desmarcado antes do `B108`.** A Procedure do Delete deixada por uma versão anterior
+  volta à metadata no próximo Apply ou Sync, mas não é rebaixada: o rebaixamento só acontece com
+  a intenção confirmada nesta execução.
 
 ---
 

@@ -63,6 +63,7 @@ Assert-True ($source -match 'Tests/TransactionSync/Test-ApiPlanTransactionSyncSd
 Assert-True ($source -match 'Tests/ApplicationFinalReport/Test-ApiPlanApplicationFinalReport\.ps1') 'O checker deve executar o teste unitário do relatório final B081.'
 Assert-True ($source -match 'Tests/CollisionUx/Test-ApiPlanCollisionConflict\.ps1') 'O checker deve executar o teste unitário da UX residual B083 de conflitos.'
 Assert-True ($source -match 'Tests/WizardPreferences/Test-PrototypeWizardPreferences\.ps1') 'O checker deve executar o teste unitário das preferências do wizard.'
+Assert-True ($source -match 'Tests/WizardRetraction/Test-ApiPlanWizardRetraction\.ps1') 'O checker deve executar o teste do rebaixamento consciente do B108.'
 Assert-True ($source -match 'Tests/WizardNavigation/Test-PrototypeWizardBusinessComponentNavigationPolicy\.ps1') 'O checker deve executar o teste unitário da navegação do wizard.'
 Assert-True ($source -match 'Tests/WritePreflight/Test-ApiPlanWritePreflightScope\.ps1') 'O checker deve executar o teste unitário do escopo de preflight.'
 Assert-True ($source -match 'Tests/WritePreflight/Test-ApiPlanWritePreflightHierarchicalStructure\.ps1') 'O checker deve executar o teste unitário do preflight hierárquico de subnível sem nome.'
@@ -263,6 +264,7 @@ try {
     [void][System.IO.Directory]::CreateDirectory((Join-Path $tempRoot 'repo\Tests\CollisionUx'))
     [void][System.IO.Directory]::CreateDirectory((Join-Path $tempRoot 'repo\Tests\TransactionFolder'))
     [void][System.IO.Directory]::CreateDirectory((Join-Path $tempRoot 'repo\Tests\WizardPreferences'))
+    [void][System.IO.Directory]::CreateDirectory((Join-Path $tempRoot 'repo\Tests\WizardRetraction'))
     [void][System.IO.Directory]::CreateDirectory((Join-Path $tempRoot 'repo\Tests\WizardNavigation'))
     [void][System.IO.Directory]::CreateDirectory((Join-Path $tempRoot 'repo\Tests\WritePreflight'))
     [void][System.IO.Directory]::CreateDirectory((Join-Path $tempRoot 'repo\Tests\BusinessComponentWriter'))
@@ -400,6 +402,7 @@ try {
         [System.IO.File]::WriteAllText((Join-Path $PWD 'Tests\CollisionUx\Test-ApiPlanCollisionConflict.ps1'), "#requires -Version 7.4`nWrite-Output 'PASS: fixture Collision Ux'`n", [System.Text.UTF8Encoding]::new($false))
         [System.IO.File]::WriteAllText((Join-Path $PWD 'Tests\TransactionFolder\Test-ApiPlanTransactionFolderReusePolicy.ps1'), "#requires -Version 7.4`nWrite-Output 'PASS: fixture Transaction Folder Reuse'`n", [System.Text.UTF8Encoding]::new($false))
         [System.IO.File]::WriteAllText((Join-Path $PWD 'Tests\WizardPreferences\Test-PrototypeWizardPreferences.ps1'), "#requires -Version 7.4`nWrite-Output 'PASS: fixture Wizard Preferences'`n", [System.Text.UTF8Encoding]::new($false))
+        [System.IO.File]::WriteAllText((Join-Path $PWD 'Tests\WizardRetraction\Test-ApiPlanWizardRetraction.ps1'), "#requires -Version 7.4`nWrite-Output 'PASS: fixture Wizard Retraction'`n", [System.Text.UTF8Encoding]::new($false))
         [System.IO.File]::WriteAllText((Join-Path $PWD 'Tests\WizardNavigation\Test-PrototypeWizardBusinessComponentNavigationPolicy.ps1'), "#requires -Version 7.4`nWrite-Output 'PASS: fixture Wizard Navigation'`n", [System.Text.UTF8Encoding]::new($false))
         [System.IO.File]::WriteAllText((Join-Path $PWD 'Tests\WritePreflight\Test-ApiPlanWritePreflightScope.ps1'), "#requires -Version 7.4`nWrite-Output 'PASS: fixture Write Preflight Scope'`n", [System.Text.UTF8Encoding]::new($false))
         [System.IO.File]::WriteAllText((Join-Path $PWD 'Tests\WritePreflight\Test-ApiPlanWritePreflightHierarchicalStructure.ps1'), "#requires -Version 7.4`nWrite-Output 'PASS: fixture Write Preflight Hierarchical Structure'`n", [System.Text.UTF8Encoding]::new($false))
@@ -476,6 +479,7 @@ try {
         Assert-True (($result.checks | Where-Object { $_.name -eq 'tests.collisionUx' }).status -eq 'passed') 'O teste unitário da UX residual B083 deveria passar na fixture.'
         Assert-True (($result.checks | Where-Object { $_.name -eq 'tests.transactionFolderReuse' }).status -eq 'passed') 'O teste unitário do reuso de Folder deveria passar na fixture.'
         Assert-True (($result.checks | Where-Object { $_.name -eq 'tests.wizardPreferences' }).status -eq 'passed') 'O teste unitário das preferências do wizard deveria passar na fixture.'
+        Assert-True (($result.checks | Where-Object { $_.name -eq 'tests.wizardRetraction' }).status -eq 'passed') 'O teste do rebaixamento consciente do B108 deveria passar na fixture.'
         Assert-True (($result.checks | Where-Object { $_.name -eq 'tests.wizardNavigation' }).status -eq 'passed') 'O teste unitário da navegação do wizard deveria passar na fixture.'
         Assert-True (($result.checks | Where-Object { $_.name -eq 'tests.writePreflightScope' }).status -eq 'passed') 'O teste unitário do escopo de preflight deveria passar na fixture.'
         Assert-True (($result.checks | Where-Object { $_.name -eq 'tests.writePreflightHierarchicalStructure' }).status -eq 'passed') 'O teste unitário do preflight hierárquico de subnível sem nome deveria passar na fixture.'

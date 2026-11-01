@@ -90,6 +90,12 @@ internal sealed class PrototypeWizardDialog : Form
     private bool _apiObjectOwnershipDiagnosticWritten;
     private bool _applyBusinessComponentWhenReady;
     private bool _suppressDeleteBcCoupling;
+    // B108: estado das etapas na abertura (espelho) e rebaixamentos confirmados nesta execução.
+    private ApiPlanAppliedStages _appliedStages = ApiPlanAppliedStages.Absent;
+    private bool _suppressRetractionPrompt;
+    private bool _retractBusinessComponentConfirmed;
+    private bool _retractListConfirmed;
+    private bool _retractDeleteConfirmed;
     private string _generationContext = "Plano da Transaction ainda nao consultado na KB.";
     private readonly ComboBox _requestLevelSelector = CreateLevelComboBox();
     private readonly ComboBox _responseLevelSelector = CreateLevelComboBox();
@@ -150,6 +156,7 @@ internal sealed class PrototypeWizardDialog : Form
         WireGenerationConfirmation();
         WireServiceSelectionRefresh();
         WireBusinessComponentErrorMessageWarning();
+        _appliedStages = ReadAppliedStagesAtOpen();
         ApplyWizardPreferences();
         _initialReconstructedValues = ReadReconstructedValues();
         _reconstructedContractConfirm.CheckedChanged += (_, _) => RefreshGenerationPreviewUnlessSuppressed();
@@ -1022,12 +1029,78 @@ internal sealed class PrototypeWizardDialog : Form
         _generateApiObjectCheck.Enabled = false;
         _generateApiObjectCheck.CheckedChanged += (_, _) => RefreshGenerationPreviewUnlessSuppressed();
         _applyListCheck.Enabled = false;
-        _applyListCheck.CheckedChanged += (_, _) => RefreshGenerationPreviewUnlessSuppressed();
+        _applyListCheck.CheckedChanged += (_, _) =>
+        {
+            if (!_suppressRetractionPrompt
+                && _applyListCheck.Enabled
+                && _appliedStages.List == ApiPlanAppliedStage.Applied)
+            {
+                if (_applyListCheck.Checked)
+                {
+                    _retractListConfirmed = false;
+                }
+                else if (!ConfirmRetraction(_texts.Translate("Desmarcar Completar listagem rebaixa a Procedure do List a esqueleto ao concluir: o endpoint List perde filtros, paginação e ordenação. Os objetos continuam na KB. Continuar?")))
+                {
+                    RestoreChecked(_applyListCheck);
+                }
+                else
+                {
+                    _retractListConfirmed = true;
+                }
+            }
+
+            RefreshGenerationPreviewUnlessSuppressed();
+        };
         _generateMetadataCheck.Enabled = false;
         _generateMetadataCheck.CheckedChanged += (_, _) => RefreshGenerationPreviewUnlessSuppressed();
         _enableBusinessComponentCheck.CheckedChanged += (_, _) => RefreshGenerationPreviewUnlessSuppressed();
         _applyBusinessComponentCheck.CheckedChanged += (_, _) =>
         {
+            if (!_suppressDeleteBcCoupling
+                && !_suppressRetractionPrompt
+                && _applyBusinessComponentCheck.Enabled
+                && _appliedStages.BusinessComponent == ApiPlanAppliedStage.Applied)
+            {
+                if (_applyBusinessComponentCheck.Checked)
+                {
+                    _retractBusinessComponentConfirmed = false;
+                }
+                else if (!ConfirmRetraction(_texts.Translate("Desmarcar Completar REST via Business Component rebaixa Get, Create e Update a esqueleto ao concluir, e o API Object perde os parâmetros REST. O endpoint Delete também sai, e a Procedure do Delete vira esqueleto. Os objetos continuam na KB. Continuar?")))
+                {
+                    _suppressDeleteBcCoupling = true;
+                    try
+                    {
+                        RestoreChecked(_applyBusinessComponentCheck);
+                    }
+                    finally
+                    {
+                        _suppressDeleteBcCoupling = false;
+                    }
+
+                    RefreshGenerationPreviewUnlessSuppressed();
+                    return;
+                }
+                else
+                {
+                    _retractBusinessComponentConfirmed = true;
+                    if (IsDeleteServiceChecked())
+                    {
+                        // A confirmação acima já cobre o Delete: sem segundo diálogo.
+                        _suppressRetractionPrompt = true;
+                        try
+                        {
+                            UncheckDeleteService();
+                        }
+                        finally
+                        {
+                            _suppressRetractionPrompt = false;
+                        }
+
+                        _retractDeleteConfirmed = _appliedStages.DeleteEndpoint;
+                    }
+                }
+            }
+
             if (_applyBusinessComponentCheck.Enabled)
             {
                 _applyBusinessComponentWhenReady = _applyBusinessComponentCheck.Checked;
@@ -1079,11 +1152,24 @@ internal sealed class PrototypeWizardDialog : Form
                     if (check.Checked)
                     {
                         _deleteDeclinedThisSession = false;
+                        _retractDeleteConfirmed = false;
                         RequestApplyBusinessComponentForDelete();
+                    }
+                    else if (!_suppressRetractionPrompt
+                        && _appliedStages.DeleteEndpoint
+                        && !_retractDeleteConfirmed
+                        && !ConfirmRetraction(_texts.Translate("Desmarcar Delete tira o endpoint Delete do API Object ao concluir, e a Procedure do Delete vira esqueleto. A Procedure continua na KB e na metadata. Continuar?")))
+                    {
+                        RestoreChecked(check);
+                        return;
                     }
                     else
                     {
                         _deleteConfirmedThisSession = false;
+                        if (!_suppressRetractionPrompt && _appliedStages.DeleteEndpoint)
+                        {
+                            _retractDeleteConfirmed = true;
+                        }
                     }
                 }
 
@@ -1113,13 +1199,39 @@ internal sealed class PrototypeWizardDialog : Form
         }
             RefreshEndpointsText();
             RefreshRequiredText();
-            ApplyPreference(_generateSdtsCheck, _preferences.GenerateSdtsByDefault);
-            ApplyPreference(_generateProceduresCheck, _preferences.GenerateProceduresByDefault);
-            ApplyPreference(_generateApiObjectCheck, _preferences.GenerateApiObjectByDefault);
-            _applyBusinessComponentWhenReady = _preferences.ApplyBusinessComponentByDefault;
-            ApplyPreference(_applyBusinessComponentCheck, _preferences.ApplyBusinessComponentByDefault);
-            ApplyPreference(_applyListCheck, _preferences.ApplyListByDefault);
-            ApplyPreference(_generateMetadataCheck, _preferences.GenerateMetadataByDefault);
+            if (!_snapshot.ExistingApiContract.HasExistingApi)
+            {
+                ApplyPreference(_generateSdtsCheck, _preferences.GenerateSdtsByDefault);
+                ApplyPreference(_generateProceduresCheck, _preferences.GenerateProceduresByDefault);
+                ApplyPreference(_generateApiObjectCheck, _preferences.GenerateApiObjectByDefault);
+                _applyBusinessComponentWhenReady = _preferences.ApplyBusinessComponentByDefault;
+                ApplyPreference(_applyBusinessComponentCheck, _preferences.ApplyBusinessComponentByDefault);
+                ApplyPreference(_applyListCheck, _preferences.ApplyListByDefault);
+                ApplyPreference(_generateMetadataCheck, _preferences.GenerateMetadataByDefault);
+            }
+            else
+            {
+                // B108: no reencontro as caixas espelham a KB, não o File de preferências. Os
+                // objetos existentes ficam marcados (e travados pelo estado de geração); List e
+                // BC seguem o que o Source do API Object diz que está aplicado.
+                _generateSdtsCheck.Checked = true;
+                _generateProceduresCheck.Checked = true;
+                _generateApiObjectCheck.Checked = true;
+                _generateMetadataCheck.Checked = true;
+                var businessComponentApplied = _appliedStages.BusinessComponent == ApiPlanAppliedStage.Applied;
+                _applyBusinessComponentWhenReady = businessComponentApplied;
+                _suppressRetractionPrompt = true;
+                try
+                {
+                    _applyBusinessComponentCheck.Checked = businessComponentApplied;
+                    _applyListCheck.Checked = _appliedStages.List == ApiPlanAppliedStage.Applied;
+                }
+                finally
+                {
+                    _suppressRetractionPrompt = false;
+                }
+            }
+
             if (IsDeleteServiceChecked())
             {
                 RequestApplyBusinessComponentForDelete();
@@ -1319,6 +1431,38 @@ internal sealed class PrototypeWizardDialog : Form
     private static decimal ClampNumeric(NumericUpDown input, int value)
     {
         return Math.Max(input.Minimum, Math.Min(input.Maximum, value));
+    }
+
+    /// <summary>B108, seção 2.4: Sim / Não, com Não como padrão.</summary>
+    private bool ConfirmRetraction(string message)
+    {
+        return MessageBox.Show(this, message, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2)
+            == DialogResult.Yes;
+    }
+
+    private void RestoreChecked(CheckBox checkBox)
+    {
+        _suppressRetractionPrompt = true;
+        try
+        {
+            checkBox.Checked = true;
+        }
+        finally
+        {
+            _suppressRetractionPrompt = false;
+        }
+    }
+
+    /// <summary>
+    /// B108: só vira intenção o que foi confirmado e continua desmarcado no momento de concluir.
+    /// </summary>
+    private ApiPlanRetraction CreateRetraction(bool applyBusinessComponent, IReadOnlyList<string> selectedServices)
+    {
+        var deleteSelected = selectedServices.Any(name => string.Equals(name, "Delete", StringComparison.OrdinalIgnoreCase));
+        return new ApiPlanRetraction(
+            _retractBusinessComponentConfirmed && !applyBusinessComponent && _appliedStages.BusinessComponent == ApiPlanAppliedStage.Applied,
+            _retractListConfirmed && !_applyListCheck.Checked && _appliedStages.List == ApiPlanAppliedStage.Applied,
+            _retractDeleteConfirmed && !deleteSelected && _appliedStages.DeleteEndpoint);
     }
 
     private static void ApplyPreference(CheckBox checkBox, bool preferredChecked)
@@ -2032,7 +2176,8 @@ internal sealed class PrototypeWizardDialog : Form
             _hierarchicalSelection,
             _reconstructedContractConfirm.Checked
                 ? new ReconstructedContractAcknowledgement(_snapshot.ExistingApiContract.Provenance.ReconstructedSections,
-                    GetEditedReconstructedSections()) : null);
+                    GetEditedReconstructedSections()) : null,
+            CreateRetraction(applyBusinessComponent, selectedServices));
         return true;
     }
     private void ShowSummary()
@@ -2058,6 +2203,7 @@ internal sealed class PrototypeWizardDialog : Form
         _summaryDecisionText.Text =
             scaleWarning +
             deleteWithdrawalNotice +
+            FormatRetractionNotice(Selection.Retraction) +
             $"Transaction: {contract.TransactionName}{Environment.NewLine}" +
             $"{_texts.Translate("Serviços")}: {string.Join(", ", contract.SelectedServices)}{Environment.NewLine}" +
             $"{_texts.RoleLabel("CreateRequest")}: {contract.CreateFields.Count} {_texts.Translate("campo(s)")}, {createRequired} {_texts.Translate("obrigatório(s) no payload")}{Environment.NewLine}" +
@@ -2098,6 +2244,32 @@ internal sealed class PrototypeWizardDialog : Form
         _showingSummary = true;
         _tabs.SelectedIndex = _tabs.TabPages.Count - 1;
         RefreshCompletionCaption();
+    }
+
+    private string FormatRetractionNotice(ApiPlanRetraction retraction)
+    {
+        if (!retraction.Any)
+        {
+            return string.Empty;
+        }
+
+        var lines = new List<string> { _texts.Translate("*** REBAIXAMENTO CONFIRMADO *** Ao concluir, estas etapas voltam a esqueleto; nenhum objeto é apagado:") };
+        if (retraction.BusinessComponent)
+        {
+            lines.Add("- " + _texts.Translate("Completar REST via Business Component: Get, Create e Update viram esqueleto e o API Object perde os parâmetros REST."));
+        }
+
+        if (retraction.List)
+        {
+            lines.Add("- " + _texts.Translate("Completar listagem: a Procedure do List vira esqueleto."));
+        }
+
+        if (retraction.DeleteEndpoint && _appliedStages.DeleteEndpoint)
+        {
+            lines.Add("- " + _texts.Translate("Delete: o endpoint sai do API Object e a Procedure do Delete vira esqueleto, sem sair da metadata."));
+        }
+
+        return string.Join(Environment.NewLine, lines) + Environment.NewLine + Environment.NewLine;
     }
 
     private string FormatDeleteWithdrawalNotice()
@@ -2515,6 +2687,15 @@ internal sealed class PrototypeWizardDialog : Form
         }
 
         _applyBusinessComponentCheck.Enabled = canApplyBusinessComponent;
+        if (canApplyBusinessComponent && _appliedStages.BusinessComponent == ApiPlanAppliedStage.Divergent)
+        {
+            // B108, decisão 4: Source REST não reconhecido fica como está; o Apply segue as
+            // recusas de sempre.
+            _applyBusinessComponentCheck.Text = _texts.Translate("Travado: REST divergente da geração; nada será rebaixado");
+            _applyBusinessComponentCheck.Enabled = false;
+            shouldApplyWhenAllowed = false;
+        }
+
         _suppressDeleteBcCoupling = true;
         try
         {
@@ -2535,9 +2716,24 @@ internal sealed class PrototypeWizardDialog : Form
     {
         _applyListCheck.Text = _texts.Translate("Confirmar: Completar listagem ao concluir");
         _applyListCheck.Enabled = apiState is not null && !apiState.IsBlocked && apiObjectAvailable;
+        if (_applyListCheck.Enabled && _appliedStages.List == ApiPlanAppliedStage.Divergent)
+        {
+            // B108, decisão 4: Source que a extensão não reconhece não é rebaixado nem regravado.
+            _applyListCheck.Text = _texts.Translate("Travado: listagem divergente da geração; nada será rebaixado");
+            _applyListCheck.Enabled = false;
+        }
+
         if (!_applyListCheck.Enabled)
         {
-            _applyListCheck.Checked = false;
+            _suppressRetractionPrompt = true;
+            try
+            {
+                _applyListCheck.Checked = false;
+            }
+            finally
+            {
+                _suppressRetractionPrompt = false;
+            }
         }
     }
 
@@ -2601,6 +2797,17 @@ internal sealed class PrototypeWizardDialog : Form
         if (!checkBox.Enabled)
         {
             checkBox.Checked = false;
+            return;
+        }
+
+        // B108, decisão 1: objeto que já existe na KB fica marcado e travado; quem remove
+        // objetos é o Remover API gerada, não o Wizard.
+        if (_snapshot.ExistingApiContract.HasExistingApi
+            && string.Equals(state.Action, "Reencontrar e validar", StringComparison.Ordinal))
+        {
+            checkBox.Checked = true;
+            checkBox.Enabled = false;
+            checkBox.Text = $"{_texts.Translate("Existe na KB")}: {_texts.Translate(state.Action)} {FormatGenerationStageName(state.StageName)} {_texts.Translate("ao concluir")} ({_texts.Translate("para remover, use Remover API gerada")})";
         }
     }
 
@@ -2643,6 +2850,47 @@ internal sealed class PrototypeWizardDialog : Form
 
     private ApiPlanGenerationState? ReadGenerationState()
     {
+        try
+        {
+            var apiPlan = BuildPreviewPlan();
+            return apiPlan is null ? null : ApiPlanGenerationStateReader.ReadForIntentionalChange(_designModel, _transaction, apiPlan);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// B108: lê, uma vez, na abertura, se List e BC estão aplicados no API Object existente.
+    /// Falha de leitura conta como API ausente — o Wizard volta ao comportamento sem espelho.
+    /// </summary>
+    private ApiPlanAppliedStages ReadAppliedStagesAtOpen()
+    {
+        if (!_snapshot.ExistingApiContract.HasExistingApi)
+        {
+            return ApiPlanAppliedStages.Absent;
+        }
+
+        try
+        {
+            var apiPlan = BuildPreviewPlan();
+            if (apiPlan is null)
+            {
+                return ApiPlanAppliedStages.Absent;
+            }
+
+            var (_, kbIndex) = ApiPlanGenerationStateReader.ReadForIntentionalChangeWithIndex(_designModel, _transaction, apiPlan);
+            return ApiPlanRetractionWriter.ReadAppliedStages(_designModel, apiPlan, kbIndex);
+        }
+        catch
+        {
+            return ApiPlanAppliedStages.Absent;
+        }
+    }
+
+    private ApiPlan? BuildPreviewPlan()
+    {
         FlushCurrentSublevelFromUi();
         var selectedServices = GetCheckedValues(_servicesList);
         if (selectedServices.Count == 0)
@@ -2650,45 +2898,38 @@ internal sealed class PrototypeWizardDialog : Form
             return null;
         }
 
-        try
-        {
-            var contract = new PrototypeWizardContractSelection(
-                _snapshot.TransactionName,
-                selectedServices,
-                GetCheckedValues(_createFieldsList),
-                GetCheckedValues(_updateFieldsList),
-                GetCheckedValues(_responseFieldsList),
-                GetCheckedValues(_filtersList));
-            var apiName = string.IsNullOrWhiteSpace(_apiNameText.Text) ? "api" + _snapshot.TransactionName : _apiNameText.Text.Trim();
-            var review = new PrototypeWizardReviewSelection(
-                _snapshot.TransactionName,
-                apiName,
-                string.IsNullOrWhiteSpace(_servicesBasePathText.Text) ? apiName : _servicesBasePathText.Text.Trim(),
-                string.IsNullOrWhiteSpace(_restPathText.Text) ? "/" + ToKebabCase(_snapshot.TransactionName) : _restPathText.Text.Trim(),
-                GetSelectedSecurityLevel(),
-                (int)_defaultPageSize.Value,
-                (int)_maximumPageSize.Value,
-                GetStaticOrder(),
-                _includeBcErrorMessagesCheck.Checked,
-                GetSelectedDeleteSecurityLevel());
-            var selection = new PrototypeWizardFlowSelection(
-                contract,
-                review,
-                GetRequiredDecisions(contract),
-                CreateBusinessComponentSelection(),
-                false,
-                false,
-                false,
-                false,
-                false,
-                false,
-                _hierarchicalSelection);
-            return ApiPlanGenerationStateReader.ReadForIntentionalChange(_designModel, _transaction, ApiPlanBuilder.Build(_designModel, _transaction, selection));
-        }
-        catch
-        {
-            return null;
-        }
+        var contract = new PrototypeWizardContractSelection(
+            _snapshot.TransactionName,
+            selectedServices,
+            GetCheckedValues(_createFieldsList),
+            GetCheckedValues(_updateFieldsList),
+            GetCheckedValues(_responseFieldsList),
+            GetCheckedValues(_filtersList));
+        var apiName = string.IsNullOrWhiteSpace(_apiNameText.Text) ? "api" + _snapshot.TransactionName : _apiNameText.Text.Trim();
+        var review = new PrototypeWizardReviewSelection(
+            _snapshot.TransactionName,
+            apiName,
+            string.IsNullOrWhiteSpace(_servicesBasePathText.Text) ? apiName : _servicesBasePathText.Text.Trim(),
+            string.IsNullOrWhiteSpace(_restPathText.Text) ? "/" + ToKebabCase(_snapshot.TransactionName) : _restPathText.Text.Trim(),
+            GetSelectedSecurityLevel(),
+            (int)_defaultPageSize.Value,
+            (int)_maximumPageSize.Value,
+            GetStaticOrder(),
+            _includeBcErrorMessagesCheck.Checked,
+            GetSelectedDeleteSecurityLevel());
+        var selection = new PrototypeWizardFlowSelection(
+            contract,
+            review,
+            GetRequiredDecisions(contract),
+            CreateBusinessComponentSelection(),
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            _hierarchicalSelection);
+        return ApiPlanBuilder.Build(_designModel, _transaction, selection);
     }
     private static string ResolveProcedureBacklogId(string serviceName)
     {
@@ -3042,7 +3283,8 @@ internal sealed class PrototypeWizardFlowSelection
         bool applyList,
         bool applyBusinessComponent,
         ApiPlanHierarchicalWizardSelection? hierarchicalSelection = null,
-        ReconstructedContractAcknowledgement? reconstructedContractAcknowledgement = null)
+        ReconstructedContractAcknowledgement? reconstructedContractAcknowledgement = null,
+        ApiPlanRetraction? retraction = null)
     {
         ContractSelection = contractSelection ?? throw new ArgumentNullException(nameof(contractSelection));
         ReviewSelection = reviewSelection ?? throw new ArgumentNullException(nameof(reviewSelection));
@@ -3056,6 +3298,7 @@ internal sealed class PrototypeWizardFlowSelection
         ApplyBusinessComponent = applyBusinessComponent;
         HierarchicalSelection = hierarchicalSelection;
         ReconstructedContractAcknowledgement = reconstructedContractAcknowledgement;
+        Retraction = retraction ?? ApiPlanRetraction.None;
     }
 
     public PrototypeWizardContractSelection ContractSelection { get; }
@@ -3080,6 +3323,9 @@ internal sealed class PrototypeWizardFlowSelection
 
     public ApiPlanHierarchicalWizardSelection? HierarchicalSelection { get; }
     public ReconstructedContractAcknowledgement? ReconstructedContractAcknowledgement { get; }
+
+    /// <summary>B108: rebaixamentos confirmados pelo usuário nesta execução.</summary>
+    public ApiPlanRetraction Retraction { get; }
 }
 
 internal sealed class PrototypeWizardBusinessComponentSelection

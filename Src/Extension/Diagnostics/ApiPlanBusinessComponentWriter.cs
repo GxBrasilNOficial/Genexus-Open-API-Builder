@@ -2927,6 +2927,19 @@ internal static class ApiPlanBusinessComponentWriter
     private static string Skeleton(string backlog, string service) =>
         $"// Genexus Open API Builder: Procedure skeleton for {service}.";
 
+    /// <summary>B108: Source do esqueleto vigente, o mesmo que o B050 grava numa Procedure nova.</summary>
+    internal static string CreateProcedureSkeleton(string service) => Skeleton(string.Empty, service);
+
+    /// <summary>B108: reconhece as três gerações de esqueleto que a extensão já gravou.</summary>
+    internal static bool IsProcedureSkeletonSource(string backlog, string service, string? source)
+    {
+        var current = NormalizeForComparison(source);
+        return current.Length == 0
+            || string.Equals(current, NormalizeForComparison(Skeleton(backlog, service)), StringComparison.Ordinal)
+            || string.Equals(current, NormalizeForComparison(PreviousGeneratedSkeleton(service)), StringComparison.Ordinal)
+            || string.Equals(current, NormalizeForComparison(LegacySkeleton(backlog, service)), StringComparison.Ordinal);
+    }
+
     private static string PreviousGeneratedSkeleton(string service) =>
         $"// Genexus Open API Builder: Procedure skeleton for {service}." + Environment.NewLine +
         $"msg(!\"Genexus Open API Builder {service} skeleton.\", status)";

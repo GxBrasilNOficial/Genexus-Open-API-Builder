@@ -12,6 +12,17 @@ O formato segue princípios de changelog legível e versionamento progressivo.
 
 ### Added
 
+- `B108` — ao reabrir o Wizard sobre uma API existente, as caixas de etapa deixam de vir das
+  preferências da KB, que passam a valer só na criação, e espelham o que está na KB: objetos que
+  já existem ficam marcados e travados (removê-los continua sendo papel do `Remover API gerada`),
+  e Completar listagem e Completar REST via Business Component vêm marcados só se o Source do API
+  Object mostrar a etapa aplicada; Source editado à mão deixa a caixa travada. Desmarcar List,
+  BC ou o serviço Delete numa etapa aplicada pede confirmação, com Não como padrão, e o Apply
+  rebaixa a etapa a esqueleto em vez de só pular o writer: Procedures primeiro, API Object por
+  último, sem apagar nenhum objeto. Com o BC, sai também o endpoint Delete; a Procedure do Delete
+  vira esqueleto e continua na metadata, para o Remover ainda a levar. Implementado offline em
+  2026-11-01, **sem validação na IDE**. Plano:
+  `Docs/Implementation/2026-08-31-B108-PLANO-PREFERENCIAS-E-RETRACAO.md`.
 - `B129` — o pré-push mecânico (`scripts/Invoke-PrePushMechanicalChecks.ps1`) passa a cobrir a
   DLL satélite U13 com três checks: `msbuild.compileSetParity` compara os itens `Compile`
   avaliados dos projetos canônico e satélite, com regras direcionais para `Line.*` e detecção de
@@ -90,7 +101,6 @@ O formato segue princípios de changelog legível e versionamento progressivo.
 
 ### Planned
 
-- `B108` (plano v2 aprovado em 2026-10-31; implementação não iniciada): preferências da KB só na criação; no reencontro as caixas espelham a KB; desmarcar List ou BC pede confirmação e rebaixa a etapa no Apply, e com o BC sai também o endpoint `Delete`. Objetos já existentes ficam travados no Wizard, e removê-los continua sendo papel do `Remover API gerada`. Plano: `Docs/Implementation/2026-08-31-B108-PLANO-PREFERENCIAS-E-RETRACAO.md`. Ver o checkpoint e o documento 06.
 - Escrita parcial do BC (incidente histórico de 2026-09-03): o `ApiPlanBusinessComponentWriter.Apply` então gravava o API Object antes das Procedures, permitindo drift API↔metadata B067 se o Sync/Apply abortasse no meio. O P1 de reordenar os Saves foi absorvido e concluído na F1 da **`S-B111`**; o seam de persistência e recibos da F2 foi aceito na IDE em 2026-09-13. O guard B055 de BC sem habilitação passou no preflight com zero gravações, e o perfil Sync somente List permanece não comprovado isoladamente no `B121`. A F3 foi encerrada em 2026-09-15 (durabilidade e remoção entregues e validadas na IDE); a continuação de Apply/Sync interrompido permanece fora do escopo entregue, por decisão declarada. A orientação anterior de recuperação por "Remover + Wizard" **não vale quando a metadata está ausente**: nesse estado, `Remover` e `Sincronizar` bloqueiam. A recuperação de metadata órfã `B115` depende de elegibilidade; quando não se aplica, a orientação é remover manualmente o API Object e o File de metadata para gerar de novo. O `B110` impede Apply parcial enquanto a posse e o contrato não forem confirmados. Planos em `Docs/Implementation/2026-09-04-B111-F1-…`, `…-F2-…` e `…-F3-…`; medições históricas em `Docs/Implementation/2026-09-04-B111-SONDAS-IDENTIDADE-E-DIARIO.md`.
 - ~~Higiene de teste: absorver `Tests/SdtReencounter/Test-SdtCollectionItemNameProbe.ps1` em `Tests/KbIndexReuse/Test-ApiPlanKbIndexReuse.ps1` e remover a pasta; não criar gate no orquestrador. Anotado no plano B082 (pendência 3).~~ **Feito em 2026-09-16** (Fatia A da Etapa 3 do B082).
 - ~~Matcher SDT: `idJsonInclude=idJsonJsonNull` só é conferido no sentido plano→KB; propriedade obsoleta na KB pode passar `Unchanged`. Anotado no plano B082 (pendência 4).~~ **Feito em 2026-09-16** (matcher bidirecional + limpeza no writer; lint `tests.kbIndexReuse`).

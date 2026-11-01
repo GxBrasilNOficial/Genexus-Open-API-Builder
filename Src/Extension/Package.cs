@@ -450,6 +450,93 @@ public sealed class Package : AbstractPackageUI
         }
     }
 
+    /// <summary>
+    /// B108: rebaixa a esqueleto as Procedures das etapas desmarcadas com confirmação. Só
+    /// <c>Save</c> de objetos próprios; o API Object é gravado depois, pelo writer final.
+    /// </summary>
+    private static bool TryRetractProcedures(
+        Transaction transaction,
+        ApiPlan apiPlan,
+        ApiPlanRetractionPreparation preparation,
+        ApiPlanApplicationFinalReportCollector report,
+        ApiPlanBusyProgressSession progress)
+    {
+        try
+        {
+            ApiPlanRetractionWriter.ExecuteProcedures(apiPlan, preparation, progress);
+            foreach (var item in preparation.Procedures)
+            {
+                report.AddUpdated("Procedure", item.Procedure.Name, ApiPlanRetractionWriter.Stage);
+                report.AddInformation($"Rebaixado a esqueleto: Procedure '{item.Procedure.Name}' ({item.Service}).");
+            }
+
+            WriteOutput($"[Genexus Open API Builder][B108] Procedures rebaixadas a esqueleto: Transaction='{transaction.Name}', Procedures='{string.Join(",", preparation.Procedures.Select(item => item.Procedure.Name))}'.");
+            return true;
+        }
+        catch (ApiPlanBusyAbortedException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            var errorDetail = ex.InnerException is null ? ex.Message : $"{ex.Message} | Inner='{ex.InnerException.Message}'";
+            foreach (var b109Line in B109ExceptionProbe.Describe(ex, "Rebaixamento")) { WriteOutput("[Genexus Open API Builder]" + b109Line); }
+            WriteOutput($"[Genexus Open API Builder][B108] Rebaixamento das Procedures falhou antes do API Object: Transaction='{transaction.Name}', Error='{errorDetail}'");
+            report.AddBlocked(ApiPlanRetractionWriter.Stage, "B108", errorDetail);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// B108: grava o API Object no contrato B054 quando nenhum writer de consumidor o grava
+    /// nesta execução — BC e List ficam ambos sem aplicação.
+    /// </summary>
+    private static bool TryRetractApiObject(
+        KBModel designModel,
+        Transaction transaction,
+        ApiPlan apiPlan,
+        ApiPlanRetractionPreparation preparation,
+        ApiPlanApplicationFinalReportCollector report,
+        ApiPlanBusyProgressSession progress)
+    {
+        try
+        {
+            report.MarkApiSavePathEntered();
+            var transactionFolder = ApiPlanTransactionFolder.GetOrReencounterStrict(designModel, transaction, apiPlan);
+            ApiPlanRetractionWriter.ExecuteApi(
+                designModel,
+                apiPlan,
+                preparation,
+                transactionFolder,
+                progress,
+                onApiSaveCompleted: guid => report.SetPersistedMainObject(apiPlan.ApiName, guid),
+                onApiPhysicalSave: _ =>
+                {
+                    report.SetApiWriter(ApiPlanRetractionWriter.Stage);
+                    report.RecordApiSave();
+                },
+                onApiSaveAttempted: report.MarkApiSaveAttempted);
+            report.SetPlannedApiName(apiPlan.ApiName);
+            report.AddFromWriteStatus("API Object", apiPlan.ApiName, "Updated", ApiPlanRetractionWriter.Stage);
+            report.AddInformation($"Rebaixado: API Object '{apiPlan.ApiName}' gravado sem parametros REST (B054).");
+            report.SetApiName(apiPlan.ApiName);
+            WriteOutput($"[Genexus Open API Builder][B108] API Object rebaixado ao contrato B054: Transaction='{transaction.Name}', ApiObjectGuid='{preparation.Api.Guid}'.");
+            return true;
+        }
+        catch (ApiPlanBusyAbortedException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            var errorDetail = ex.InnerException is null ? ex.Message : $"{ex.Message} | Inner='{ex.InnerException.Message}'";
+            foreach (var b109Line in B109ExceptionProbe.Describe(ex, "Rebaixamento do API Object")) { WriteOutput("[Genexus Open API Builder]" + b109Line); }
+            WriteOutput($"[Genexus Open API Builder][B108] Rebaixamento do API Object falhou: Transaction='{transaction.Name}', Error='{errorDetail}'");
+            report.AddBlocked("API Object", "B108", errorDetail);
+            return false;
+        }
+    }
+
     private static bool TryApplyList(
         KBModel designModel,
         Transaction transaction,
@@ -2059,6 +2146,7 @@ public sealed class Package : AbstractPackageUI
             busy.Report("Validando", 0, 0, "Preflight");
             busy.Session.PumpAndThrowIfAbortRequested();
             phaseWatch.Restart();
+            ApiPlanRetractionPreparation? retractionPreparation = null;
             try
             {
                 var existingContract = PrototypeWizardExistingApiContractReader.Read(knowledgeBase.DesignModel, transaction);
@@ -2106,6 +2194,20 @@ public sealed class Package : AbstractPackageUI
                     selection.ApplyBusinessComponent,
                     kbIndexForApply,
                     businessComponentEnablementPending: selection.BusinessComponentSelection.EnabledDuringWizard);
+                if (apiPlan.Retraction.Any)
+                {
+                    // B108: posse e trio API/Procedure conferidos antes do primeiro Save.
+                    retractionPreparation = ApiPlanRetractionWriter.Preflight(
+                        knowledgeBase.DesignModel,
+                        apiPlan,
+                        kbIndexForApply,
+                        selection.ApplyBusinessComponent,
+                        selection.ApplyList);
+                    if (retractionPreparation.ApiFinalByRetraction && !selection.GenerateApiObject)
+                    {
+                        throw new InvalidOperationException("Rebaixamento bloqueado: a etapa API Object precisa estar confirmada para gravar o API Object sem a etapa rebaixada. Nenhuma alteracao foi feita.");
+                    }
+                }
             }
             catch (Exception ex) when (ex is not ApiPlanBusyAbortedException)
             {
@@ -2277,6 +2379,24 @@ public sealed class Package : AbstractPackageUI
                 return true;
             }
 
+            if (retractionPreparation is not null)
+            {
+                // B108, decisão 5: as Procedures rebaixadas vêm antes do API Object, que fica por
+                // último; parar aqui deixa o API REST e a caixa reabre marcada pelo espelho.
+                busy.ThrowIfAbortRequested();
+                phaseWatch.Restart();
+                var retractionReady = TryRetractProcedures(transaction, apiPlan, retractionPreparation, report, busy.Session);
+                WriteProbePhase("Rebaixamento", phaseWatch.ElapsedMilliseconds);
+                if (!retractionReady)
+                {
+                    InterruptJournal(journal, report, JournalBlockReason.StageFailed);
+                    stopwatch.Stop();
+                    WriteApplyScanTelemetry(scanTelemetry, applyFromConfirm.ElapsedMilliseconds);
+                    ShowFinalReport(report, stopwatch.Elapsed, knowledgeBase.DesignModel, apiPlan);
+                    return true;
+                }
+            }
+
             busy.ThrowIfAbortRequested();
             phaseWatch.Restart();
             var apiObjectReady = true;
@@ -2303,6 +2423,15 @@ public sealed class Package : AbstractPackageUI
                         selection: new ApiPlanTransientApiSelection(selection.GenerateSdts, selection.GenerateProcedures, selection.GenerateApiObject, selection.GenerateMetadata, selection.ApplyList, selection.ApplyBusinessComponent),
                         preserveSdtNames: null,
                         context: out wizardApiContext);
+                });
+                busy.Report("API Object", 1, 1, apiPlan.ApiName, apiMs);
+            }
+            else if (retractionPreparation is { ApiFinalByRetraction: true })
+            {
+                busy.Report("API Object", 0, 0, apiPlan.ApiName);
+                var apiMs = busy.Measure(() =>
+                {
+                    apiObjectReady = TryRetractApiObject(knowledgeBase.DesignModel, transaction, apiPlan, retractionPreparation, report, busy.Session);
                 });
                 busy.Report("API Object", 1, 1, apiPlan.ApiName, apiMs);
             }
