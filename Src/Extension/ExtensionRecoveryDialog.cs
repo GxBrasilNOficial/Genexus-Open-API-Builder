@@ -45,6 +45,7 @@ internal sealed class ExtensionRecoveryDialog : Form
     private readonly Button? _secondaryButton;
     private readonly bool _hasDetails;
     private readonly bool _compact;
+    private readonly TableLayoutPanel _root;
 
     // B108: tamanho da pergunta curta, sem inventário (diálogos de rebaixamento do Wizard).
     private const int CompactWidth = 720;
@@ -133,7 +134,8 @@ internal sealed class ExtensionRecoveryDialog : Form
             CancelButton = _secondaryButton;
         }
 
-        Controls.Add(BuildRoot());
+        _root = BuildRoot();
+        Controls.Add(_root);
 
         Load += (_, _) => FitToCurrentWorkingArea();
         Shown += (_, _) =>
@@ -273,7 +275,7 @@ internal sealed class ExtensionRecoveryDialog : Form
         var maxHeight = Math.Max(360, working.Height - 32);
         var preferredWidth = Math.Min(_compact ? CompactWidth : PreferredWidth, maxWidth);
         MinimumSize = _compact
-            ? new Size(Math.Min(480, maxWidth), Math.Min(240, maxHeight))
+            ? new Size(Math.Min(480, maxWidth), Math.Min(150, maxHeight))
             : new Size(Math.Min(MinimumWidth, maxWidth), Math.Min(320, maxHeight));
         MaximumSize = new Size(maxWidth, maxHeight);
 
@@ -284,14 +286,26 @@ internal sealed class ExtensionRecoveryDialog : Form
         var height = _hasDetails
             ? Math.Min(maxHeight, Math.Max(PreferredHeightWithDetails, PreferredSize.Height + MeasureDetailsHeight()))
             : _compact
-                // O PreferredSize da janela não soma a faixa dos botões antes do layout; abaixo de
-                // 240 o Sim/Não saía cortado (smoke do B108, 2026-11-01).
-                ? Math.Min(maxHeight, Math.Max(240, PreferredSize.Height + 60))
+                ? Math.Min(maxHeight, MeasureCompactHeight(preferredWidth))
                 : Math.Min(maxHeight, Math.Max(PreferredHeightWithoutDetails, PreferredSize.Height));
         Size = new Size(preferredWidth, height);
         Location = new Point(
             working.Left + Math.Max(0, (working.Width - Width) / 2),
             working.Top + Math.Max(0, (working.Height - Height) / 2));
+    }
+
+    /// <summary>
+    /// Altura medida pelo próprio layout — mensagem e faixa dos botões — na largura real da
+    /// janela, somada à moldura. O PreferredSize da janela não contava os botões, que saíam
+    /// cortados; uma margem fixa dependia da fonte e da escala do Windows (smoke do B108,
+    /// 2026-11-01).
+    /// </summary>
+    private int MeasureCompactHeight(int windowWidth)
+    {
+        var frame = SizeFromClientSize(Size.Empty);
+        var clientWidth = Math.Max(1, windowWidth - frame.Width);
+        var needed = _root.GetPreferredSize(new Size(clientWidth, 0)).Height;
+        return needed + frame.Height;
     }
 
     private int MeasureDetailsHeight()
