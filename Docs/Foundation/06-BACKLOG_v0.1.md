@@ -294,6 +294,25 @@ Limitação assumida e documentada: campo obrigatório cujo valor legítimo seja
 | B135 | Corrigir ou esclarecer a contagem exibida como “SDTs” quando inclui o Folder da Transaction | A avaliar — na validação IDE da B110, `Teste` mostrou 21 planejados sob “SDTs”, enquanto o Output registrou 20 SDTs; a leitura estática atribuiu a diferença ao Folder. Confirmar a composição do contador e ajustar o rótulo ou a contagem, sem alterar a barreira de escrita; evidência em `Docs/Implementation/2026-09-27-B110-VALIDACAO-IDE.md`, “Observações e limites” |
 | B136 | Relatório final de falha inesperada do `Sincronizar` e do `Remover API gerada` sai com `DuraçãoMs=0`: o `catch` externo dos dois comandos passa `TimeSpan.Zero` ao relatório | Baixa — registrado em 2026-10-24, por decisão do mantenedor no fechamento do `B131` (decisão D4 do plano do `B131`); só a duração exibida no relatório de falha, sem efeito na KB nem no resultado; ver a nota operacional abaixo |
 | B137 | Com o contrato reconstruído bloqueado pela hierarquia (`B110`), uma API que já tinha Delete faz o «Próximo» do Wizard recusar com a mensagem do Delete, que esconde a causa real e impede chegar ao Resumo | Baixa — registrado em 2026-11-01, durante o smoke do `B108`; só apresentação, nenhuma escrita acontece; reprodução preservada na `apiTeste` da `wsEducacaoSpTeste` — **não remover nem regerar essa API** até esta frente decidir; ver a nota operacional abaixo |
+| B138 | A extensão LSI.Extensions avisa, a cada operação, que o File `GxOpenApiBuilder_OperationJournal` não tem pasta nem módulo atribuído | A avaliar — registrado em 2026-11-01, durante o smoke do `B108`; ruído para quem usa o LSI, sem efeito na KB; ver a nota operacional abaixo |
+
+### Nota operacional — B138, registrada em 2026-11-01
+
+**Observado.** Na `wsEducacaoSpTeste`, logo depois de um Apply do Wizard (criação da
+`apiDistribuidora`), a janela Output mostrou, vindo de outra extensão instalada na IDE:
+`========== LSI.Extensions started ==========`, `warning: Object GxOpenApiBuilder_OperationJournal
+has no folder/module assigned` e `Failed: LSI.Extensions`. A mensagem não é da Genexus Open API
+Builder.
+
+**Contexto.** O diário durável nasceu na `S-B111` (F3) como File único da KB, na raiz, por ser da
+KB inteira e não de uma API. O `GxOpenApiBuilder_Settings` e os `api<Nome>_Metadata` também ficam
+em `Root Module`; o MCP lista os três com `parentPath='Root Module'`, e só o diário foi citado
+pelo LSI nesta observação. Não está medido se o LSI avisa também dos outros, nem o que ele lê para
+concluir que não há pasta ou módulo.
+
+**A avaliar:** o que o LSI verifica; se o diário (e os demais Files da extensão) deve ganhar
+pasta ou módulo explícito; e o efeito de mover o diário sobre o reencontro por `FileId` e sobre os
+gates do diário. Sem decisão tomada.
 
 ### Nota operacional — B137, registrada em 2026-11-01
 
