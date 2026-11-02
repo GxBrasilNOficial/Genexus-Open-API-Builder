@@ -214,6 +214,18 @@ UX vigente:
 
 Detalhe de geração e HTTP: `Docs/Implementation/2026-08-30-B100-DELETE-OPT-IN.md`. Contrato de requisitos: documento 04.
 
+## Reencontro e rebaixamento
+
+**Nota de revisão — 2026-11-01 — `B108`:** os valores da tabela «Valores padrão» são o padrão de fábrica. As Preferências do Wizard da KB (`GxOpenApiBuilder_Settings`) substituem esses valores, mas **somente na criação** de uma API nova. No reencontro, o contrato vem da API e da metadata, e as caixas de etapa espelham a KB:
+
+- SDTs, Procedures, API Object e Metadata já existentes ficam **marcados e travados**, com a indicação «para remover, use Remover API gerada»; se ausentes, ficam livres;
+- `Completar REST via Business Component` aparece marcado quando alguma das Procedures Get, Create e Update está fora do esqueleto, e desmarcado quando estão todas no esqueleto;
+- `Completar listagem` aparece marcado quando o List está aplicado e desmarcado quando está no esqueleto; no estado incoerente, fica travado com «divergente da geração; nada será rebaixado».
+
+Desmarcar BC ou List já aplicados abre um diálogo de rebaixamento, com Não como padrão. Não marca a caixa de novo; Sim mantém a caixa desmarcada, e o Apply rebaixa a etapa ao esqueleto. Os objetos continuam na KB, porque apagá-los é papel do `Remover API gerada`. Rebaixar o BC tira também o endpoint Delete, e a Procedure do Delete vira esqueleto, sem segundo diálogo. O diálogo de acoplamento do `Delete opt-in` continua valendo quando o BC ainda não está aplicado. Desmarcar etapa que ainda não está aplicada não abre diálogo.
+
+Detalhe: `Docs/Implementation/2026-08-31-B108-PLANO-PREFERENCIAS-E-RETRACAO.md`, seção 2. Evidência: `Docs/Implementation/2026-11-01-B108-SMOKE-IDE.md`.
+
 ## Revisão de Campos
 
 Faz parte do MVP:
@@ -318,7 +330,7 @@ Mensagem principal:
 - campos sensíveis selecionados ou mantidos desmarcados
 - colisões ou itens que exigem ação manual
 - fallback de descrições para inglês, quando o idioma principal da KB não tiver modelo próprio
-- botão Abrir objeto principal
+- botão Fechar e abrir objeto principal: fecha o relatório e abre o objeto na frente (rótulo revisto em 2026-11-01)
 
 ## Estado parcial
 
@@ -350,6 +362,9 @@ Mensagem principal:
 - Processo concluído com sucesso.
 - Marcar Delete gera exclusão de registro via Business Component. Continuar?
 - Delete exige Completar REST via Business Component. Desmarcar essa etapa também desmarca Delete. Continuar?
+- Desmarcar Completar REST via Business Component rebaixa Get, Create e Update a esqueleto ao concluir, e o API Object perde os parâmetros REST. Os objetos continuam na KB. Continuar?
+- Desmarcar Completar REST via Business Component rebaixa Get, Create e Update a esqueleto ao concluir, e o API Object perde os parâmetros REST. O endpoint Delete também sai, e a Procedure do Delete vira esqueleto. Os objetos continuam na KB. Continuar?
+- Desmarcar Completar listagem rebaixa a Procedure do List a esqueleto ao concluir: o endpoint List perde filtros, paginação e ordenação. Os objetos continuam na KB. Continuar?
 
 [UX-F07]
 
