@@ -52,3 +52,37 @@ separadamente, como manutenção de clareza do código.
 - testes, checkers e build passam;
 - não sobra referência órfã ao símbolo no trecho alterado;
 - o item só é fechado com commit específico e evidência da validação.
+
+## Ampliação — 2026-11-02: ramo inalcançável da trava do BC
+
+O item passa a agregar também um ramo de código sem uso efetivo, achado em revisão externa da
+documentação do `B108`. Os limites acima continuam valendo, em especial o de não remover por
+busca textual.
+
+**Achado.** Em `PrototypeWizardDialog`, o ramo que testa
+`_appliedStages.BusinessComponent == ApiPlanAppliedStage.Divergent` trava a caixa `Completar
+REST via Business Component` com o texto «Travado: REST divergente da geração; nada será
+rebaixado». Desde a decisão (a) do `B108` (2026-11-01, `c168c66`), o leitor de estágios em
+`ApiPlanRetractionWriter` converte o estado misto do BC em `Applied`. Nenhum outro caminho
+entrega `Divergent` para o BC, e só o List continua podendo ficar divergente. O comentário do
+ramo («decisão 4: Source REST não reconhecido fica como está») descreve a regra anterior ao
+ajuste da decisão 4, e por isso já levou um revisor a tomar a trava como vigente.
+
+**O que a revisão precisa confirmar antes de apagar:**
+
+1. que nenhum produtor de `ApiPlanAppliedStages` entrega `Divergent` para o BC, inclusive o
+   caminho do contrato reconstruído (`B110`) e o estado inicial da abertura;
+2. que a decisão (a) continua vigente, ou seja, que o misto do BC não voltou a travar.
+
+**Se confirmado, a remoção vai num commit só e cobre:**
+
+- o ramo e o comentário em `PrototypeWizardDialog`;
+- as duas traduções da frase em `ExtensionLocalization` (espanhol e inglês);
+- a frase na lista `$b108Phrases` de `Tests/WizardRetraction/Test-ApiPlanWizardRetraction.ps1`,
+  que hoje exige a frase no Wizard e as duas traduções.
+
+Como muda a DLL, a remoção pede uma prova de fumaça na IDE: o Wizard aplicado numa Transaction
+com BC aplicado, sem mudar nada, deve abrir com a caixa do BC marcada e desmarcável.
+
+Os documentos do `B108` já descrevem a trava só no List (documento 07, seção 8; plano do
+`B108`, seção 2.2) e não mudam com a remoção.

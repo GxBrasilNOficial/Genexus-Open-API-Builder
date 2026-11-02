@@ -222,7 +222,7 @@ Detalhe de geração e HTTP: `Docs/Implementation/2026-08-30-B100-DELETE-OPT-IN.
 - `Completar REST via Business Component` aparece marcado quando alguma das Procedures Get, Create e Update está fora do esqueleto, e desmarcado quando estão todas no esqueleto;
 - `Completar listagem` aparece marcado quando o List está aplicado e desmarcado quando está no esqueleto; no estado incoerente, fica travado com «divergente da geração; nada será rebaixado».
 
-Desmarcar BC ou List já aplicados abre um diálogo de rebaixamento, com Não como padrão. Não marca a caixa de novo; Sim mantém a caixa desmarcada, e o Apply rebaixa a etapa ao esqueleto. Os objetos continuam na KB, porque apagá-los é papel do `Remover API gerada`. Rebaixar o BC tira também o endpoint Delete, e a Procedure do Delete vira esqueleto, sem segundo diálogo. O diálogo de acoplamento do `Delete opt-in` continua valendo quando o BC ainda não está aplicado. Desmarcar etapa que ainda não está aplicada não abre diálogo.
+Desmarcar BC, List ou só o Delete, quando já aplicados, abre um diálogo de rebaixamento, com Não como padrão. Não marca a caixa de novo; Sim mantém a caixa desmarcada, e o Apply rebaixa a etapa ao esqueleto. Os objetos continuam na KB, porque apagá-los é papel do `Remover API gerada`. Rebaixar o BC tira também o endpoint Delete, e a Procedure do Delete vira esqueleto, sem segundo diálogo. Desmarcar só o Delete tira o endpoint e deixa a Procedure do Delete em esqueleto, sem tocar no BC. O diálogo de acoplamento do `Delete opt-in` continua valendo quando o BC ainda não está aplicado. Desmarcar etapa que ainda não está aplicada não abre diálogo.
 
 Detalhe: `Docs/Implementation/2026-08-31-B108-PLANO-PREFERENCIAS-E-RETRACAO.md`, seção 2. Evidência: `Docs/Implementation/2026-11-01-B108-SMOKE-IDE.md`.
 
@@ -364,6 +364,7 @@ Mensagem principal:
 - Delete exige Completar REST via Business Component. Desmarcar essa etapa também desmarca Delete. Continuar?
 - Desmarcar Completar REST via Business Component rebaixa Get, Create e Update a esqueleto ao concluir, e o API Object perde os parâmetros REST. Os objetos continuam na KB. Continuar?
 - Desmarcar Completar REST via Business Component rebaixa Get, Create e Update a esqueleto ao concluir, e o API Object perde os parâmetros REST. O endpoint Delete também sai, e a Procedure do Delete vira esqueleto. Os objetos continuam na KB. Continuar?
+- Desmarcar Delete tira o endpoint Delete do API Object ao concluir, e a Procedure do Delete vira esqueleto. A Procedure continua na KB e na metadata. Continuar?
 - Desmarcar Completar listagem rebaixa a Procedure do List a esqueleto ao concluir: o endpoint List perde filtros, paginação e ordenação. Os objetos continuam na KB. Continuar?
 
 [UX-F07]
