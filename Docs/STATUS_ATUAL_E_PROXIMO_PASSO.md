@@ -8,7 +8,7 @@ Ele não define requisitos funcionais nem contratos técnicos. Para essas decis�
 
 ## Última atualização
 
-2026-11-01.
+2026-11-02.
 
 ## Último marco concluído
 
